@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My Song Book</title>
+<title>Song Book</title>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -50,7 +50,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
 </style>
 <div class="app" id="app">
 <aside class="side" id="side">
-  <div class="hdr"><h1>My Song Book</h1><button id="setBtn" class="gear" aria-label="Settings" title="Settings">⚙</button></div>
+  <div class="hdr"><h1>Song Book</h1><button id="setBtn" class="gear" aria-label="Settings" title="Settings">⚙</button></div>
   <p class="sub" id="status">Loading your songs…</p>
   <div class="srch"><input id="q" type="search" placeholder="Search title or words" aria-label="Search songs"><button id="add" title="Add a song">+ Add</button></div>
   <div class="list" id="list"></div>
@@ -256,9 +256,9 @@ function load(){let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'n
   for(const n of SEED){const o=songs.find(x=>x.id===n.id);if(!o){if(!del.includes(n.id)){songs.push(n);ch++}continue}if(!o.edited&&(o.rev||1)<(n.rev||1)){Object.assign(o,{title:n.title,artist:n.artist,order:n.order,key:n.key,tempo:n.tempo,beat:n.beat,notes:n.notes,chart:n.chart,rev:n.rev});ch++}}
   if(ch){persist();setTimeout(()=>toast(ch+' song'+(ch>1?'s':'')+' updated'),400)}}
   songs.sort((a,b)=>(a.order||999)-(b.order||999));status(songs.length+' song'+(songs.length===1?'':'s')+' · saved on this device');renderList()}
-function exportText(){return JSON.stringify({app:'My Song Book',version:1,songs:songs.filter(s=>!s._new).map(({_new,...s})=>s)})}
+function exportText(){return JSON.stringify({app:'Song Book',version:1,songs:songs.filter(s=>!s._new).map(({_new,...s})=>s)})}
 $('exp').onclick=()=>{const t=exportText();
-  if(window.AndroidApp&&AndroidApp.share){AndroidApp.share(t,'My Song Book songs');return}
+  if(window.AndroidApp&&AndroidApp.share){AndroidApp.share(t,'Song Book songs');return}
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Songs copied — paste them into a message')).catch(()=>toast('Could not copy'));else toast('Could not copy')};
 $('imp').onclick=()=>{$('impText').value='';$('impDlg').classList.remove('hide')};
 $('impNo').onclick=()=>$('impDlg').classList.add('hide');
@@ -311,7 +311,7 @@ function fillSettings(){segSet('optTheme',P.theme);segSet('optSp',P.lh);segSet('
   $('optFs').value=P.fs;$('fsVal').textContent=P.fs;$('optSpd').value=P.spd;$('spdVal').textContent=P.spd;
   $('optChords').checked=P.chords;$('optCapo').checked=P.capo;$('optAwake').checked=P.awake;$('optSync').checked=P.sync;
   let t='';try{t=localStorage.getItem('sb.synced')||''}catch(e){}
-  $('about').textContent='My Song Book '+APP_VERSION+' · '+songs.length+' songs'+(t?' · last updated '+fmtTime(+t):'')}
+  $('about').textContent='Song Book '+APP_VERSION+' · '+songs.length+' songs'+(t?' · last updated '+fmtTime(+t):'')}
 function changed(){savePrefs();applyPrefs();fillSettings();renderList();if(cur&&!editing)renderSong()}
 [['optTheme','theme'],['optSp','lh'],['optAcc','acc'],['optSort','sort']].forEach(([id,k])=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;P[k]=b.dataset.v;changed()});
 $('optFs').oninput=e=>{P.fs=fs=+e.target.value;changed()};
