@@ -120,7 +120,7 @@ function parseKey(k){const m=String(k||'').trim().match(/^([A-G])([#b]?)(m?)/);i
 function useFlats(r,min){const maj=min?(r+3)%12:r;return FLAT_MAJ.has(maj)}
 function keyName(r,min){return (useFlats(r,min)?FL:SH)[(r+120)%12]+(min?'m':'')}
 function shiftKey(k,t){const p=parseKey(k);return p?keyName(p.r+t,p.min):''}
-function trChord(ch,t,flats){if(!t)return ch;return ch.replace(/^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/,(m,r,q2,b)=>{if(IDX[r]===undefined)return m;const N=flats?FL:SH;let o=N[(IDX[r]+t+120)%12]+q2;if(b&&IDX[b]!==undefined)o+='/'+N[(IDX[b]+t+120)%12];return o})}
+function trChord(ch,t,flats){if(!t)return ch;const pm=ch.match(/^\((.*)\)$/);if(pm)return '('+trChord(pm[1],t,flats)+')';return ch.replace(/^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/,(m,r,q2,b)=>{if(IDX[r]===undefined)return m;const N=flats?FL:SH;let o=N[(IDX[r]+t+120)%12]+q2;if(b&&IDX[b]!==undefined)o+='/'+N[(IDX[b]+t+120)%12];return o})}
 const EASY_MAJ=[0,7,2,9,4],EASY_MIN=[9,4,2];
 function capoFor(r,min){const set=min?EASY_MIN:EASY_MAJ;for(let c=0;c<=7;c++){if(set.includes((r-c+120)%12))return c}return 0}
 
