@@ -212,7 +212,7 @@ function renderSong(){
   $('dn').onclick=()=>setT(s,t-1);$('up').onclick=()=>setT(s,t+1);if($('rst'))$('rst').onclick=()=>setT(s,0);
   $('gt').onchange=e=>{guitar=e.target.checked;renderSong()};
   $('fm').onclick=()=>setFs(fs-2);$('fp').onclick=()=>setFs(fs+2);
-  $('ed').onclick=()=>{stopScroll();editing=true;renderSong()};$('scr').onclick=()=>scrolling?stopScroll():startScroll();wake(true);
+  $('ed').onclick=()=>nav({v:'edit',id:cur});$('scr').onclick=()=>scrolling?stopScroll():startScroll();wake(true);
 }
 function setFs(v){fs=P.fs=Math.max(14,Math.min(48,v));savePrefs();applyPrefs()}
 let tTimer=null;
@@ -233,9 +233,9 @@ function renderEdit(s){
   <div class="acts"><button class="pri" id="sv">Save</button><button id="cx">Cancel</button>${s._new?'':'<span class="sp"></span><button id="del">Delete song</button>'}</div></div>`;
   $('sv').onclick=async()=>{const d={title:$('f_t').value.trim()||'Untitled',order:parseInt($('f_o').value)||null,key:$('f_k').value.trim(),tempo:$('f_p').value.trim(),beat:$('f_b').value.trim(),artist:$('f_a').value.trim(),notes:$('f_n').value.trim(),chart:$('f_c').value,transpose:s._new?0:(s.transpose||0)};
     if(d.key&&!parseKey(d.key)){toast('Key should look like G, Bb or Em');return}
-    const ok=await save(s.id,d,false,true);if(ok){Object.assign(s,d);delete s._new;editing=false;renderSong();renderList();toast('Saved')}};
-  $('cx').onclick=()=>{editing=false;if(s._new){songs=songs.filter(x=>x!==s);cur=null}renderSong();renderList()};
-  if($('del'))$('del').onclick=()=>ask(`Delete “${s.title}”? This can’t be undone.`,()=>{songs=songs.filter(x=>x!==s);try{const d=JSON.parse(localStorage.getItem('sb.deleted')||'[]');d.push(s.id);localStorage.setItem('sb.deleted',JSON.stringify(d))}catch(e){}persist();cur=null;editing=false;renderSong();renderList();toast('Deleted')});
+    const wasNew=!!s._new;const ok=await save(s.id,d,false,true);if(ok){Object.assign(s,d);delete s._new;if(wasNew){try{history.replaceState({v:'song',id:s.id},'')}catch(e){}showState({v:'song',id:s.id})}else goBack();toast('Saved')}};
+  $('cx').onclick=()=>goBack();
+  if($('del'))$('del').onclick=()=>ask(`Delete “${s.title}”? This can’t be undone.`,()=>{songs=songs.filter(x=>x!==s);try{const d=JSON.parse(localStorage.getItem('sb.deleted')||'[]');d.push(s.id);localStorage.setItem('sb.deleted',JSON.stringify(d))}catch(e){}persist();try{history.replaceState({v:'list'},'')}catch(e){}showState({v:'list'});toast('Deleted')});
 }
 function ask(msg,yes,label){$('dlgYes').textContent=label||(msg.startsWith('Reset')?'Reset':'Delete');$('dlgMsg').textContent=msg;$('dlg').classList.remove('hide');$('dlgNo').onclick=()=>$('dlg').classList.add('hide');$('dlgYes').onclick=()=>{$('dlg').classList.add('hide');yes()}}
 
@@ -243,14 +243,24 @@ const LS='sb.songs.v1';
 function persist(){try{localStorage.setItem(LS,JSON.stringify(songs.filter(s=>!s._new)));return true}catch(e){toast('Could not save on this phone');return false}}
 async function save(id,data,merge,full){const s=songs.find(x=>x.id===id);if(!s)return false;Object.assign(s,data);if(full){delete s._new;s.edited=true}songs.sort((a,b)=>(a.order||999)-(b.order||999));return persist()}
 $('q').oninput=e=>{q=e.target.value;renderList()};
-$('list').onclick=e=>{const b=e.target.closest('.it');if(!b)return;cur=b.dataset.id;editing=false;renderList();renderSong();window.scrollTo(0,0)};
-$('back').onclick=()=>{stopScroll();wake(false);cur=null;editing=false;renderList();renderSong()};
+/* screen history: each screen is a step, so Back goes song → list instead of leaving */
+function nav(st){try{history.pushState(st,'')}catch(e){}showState(st)}
+function showState(st){st=st||{v:'list'};stopScroll();
+  const id=st.id&&songs.some(x=>x.id===st.id)?st.id:null;
+  $('setDlg').classList.toggle('hide',st.v!=='settings');if(st.v==='settings')fillSettings();
+  const was=cur;cur=id;editing=st.v==='edit'&&!!id;
+  if(!cur)wake(false);renderList();renderSong();if(cur!==was||st.v==='edit')window.scrollTo(0,0)}
+function goBack(){if(history.state&&history.state.v&&history.state.v!=='list')history.back();else showState({v:'list'})}
+window.addEventListener('popstate',e=>{const st=e.state||{v:'list'};songs=songs.filter(s=>!s._new||(st.v==='edit'&&st.id===s.id));
+  ['dlg','impDlg'].forEach(d=>$(d).classList.add('hide'));showState(st)});
+$('list').onclick=e=>{const b=e.target.closest('.it');if(!b)return;nav({v:'song',id:b.dataset.id})};
+$('back').onclick=()=>goBack();
 $('add').onclick=()=>{const id='s'+Date.now().toString(36);const mx=songs.reduce((m,s)=>Math.max(m,s.order||0),0);
-  const s={id,_new:true,title:'',order:mx+1,key:'',tempo:'',beat:'',artist:'',notes:'',chart:'# Verse 1\n',transpose:0};songs.push(s);cur=id;editing=true;renderList();renderSong()};
+  const s={id,_new:true,title:'',order:mx+1,key:'',tempo:'',beat:'',artist:'',notes:'',chart:'# Verse 1\n',transpose:0};songs.push(s);nav({v:'edit',id})};
 document.addEventListener('keydown',e=>{if(editing||!cur||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const s=songs.find(x=>x.id===cur);if(!s)return;
   if(e.key==='ArrowUp'){e.preventDefault();setT(s,(s.transpose||0)+1)}if(e.key==='ArrowDown'){e.preventDefault();setT(s,(s.transpose||0)-1)}});
 
-window.sbBack=()=>{if(!$('setDlg').classList.contains('hide')){$('setDlg').classList.add('hide');return true}stopScroll();if(!$('impDlg').classList.contains('hide')){$('impDlg').classList.add('hide');return true}if(!$('dlg').classList.contains('hide')){$('dlg').classList.add('hide');return true}if(editing){$('cx').click();return true}if(cur){cur=null;renderList();renderSong();return true}return false};
+window.sbBack=()=>{for(const d of ['dlg','impDlg'])if(!$(d).classList.contains('hide')){$(d).classList.add('hide');return true}if(history.state&&history.state.v&&history.state.v!=='list'){history.back();return true}return false};
 function load(){let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   const SEED=JSON.parse($('seed').textContent);if(!Array.isArray(saved)){songs=SEED;persist()}else{songs=saved;let del=[];try{del=JSON.parse(localStorage.getItem('sb.deleted')||'[]')}catch(e){}let ch=0;
   for(const n of SEED){const o=songs.find(x=>x.id===n.id);if(!o){if(!del.includes(n.id)){songs.push(n);ch++}continue}if(!o.edited&&(o.rev||1)<(n.rev||1)){Object.assign(o,{title:n.title,artist:n.artist,order:n.order,key:n.key,tempo:n.tempo,beat:n.beat,notes:n.notes,chart:n.chart,rev:n.rev});ch++}}
@@ -320,11 +330,12 @@ $('optChords').onchange=e=>{P.chords=e.target.checked;changed()};
 $('optCapo').onchange=e=>{P.capo=guitar=e.target.checked;changed()};
 $('optAwake').onchange=e=>{P.awake=e.target.checked;changed();wake(!!cur)};
 $('optSync').onchange=e=>{P.sync=e.target.checked;changed()};
-$('optReset').onclick=()=>{$('setDlg').classList.add('hide');ask('Reset all songs on this device? Your own edits here will be removed and the latest list reloaded.',()=>{try{localStorage.removeItem(LS);localStorage.removeItem('sb.deleted')}catch(e){}cur=null;editing=false;load();renderSong();syncSongs(true)})};
-$('setBtn').onclick=()=>{fillSettings();$('setDlg').classList.remove('hide')};
-$('setClose').onclick=()=>$('setDlg').classList.add('hide');
-$('setDlg').onclick=e=>{if(e.target.id==='setDlg')$('setDlg').classList.add('hide')};
+$('optReset').onclick=()=>{try{history.replaceState({v:'list'},'')}catch(e){}showState({v:'list'});ask('Reset all songs on this device? Your own edits here will be removed and the latest list reloaded.',()=>{try{localStorage.removeItem(LS);localStorage.removeItem('sb.deleted')}catch(e){}cur=null;editing=false;load();renderSong();syncSongs(true)})};
+$('setBtn').onclick=()=>nav({v:'settings',id:cur});
+$('setClose').onclick=()=>goBack();
+$('setDlg').onclick=e=>{if(e.target.id==='setDlg')goBack()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyPrefs);
+try{history.replaceState({v:'list'},'')}catch(e){}
 load();showStatus();if(P.sync)syncSongs(false);
 }
 </script>
