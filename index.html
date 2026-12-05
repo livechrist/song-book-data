@@ -244,12 +244,14 @@ function persist(){try{localStorage.setItem(LS,JSON.stringify(songs.filter(s=>!s
 async function save(id,data,merge,full){const s=songs.find(x=>x.id===id);if(!s)return false;Object.assign(s,data);if(full){delete s._new;s.edited=true}songs.sort((a,b)=>(a.order||999)-(b.order||999));return persist()}
 $('q').oninput=e=>{q=e.target.value;renderList()};
 /* screen history: each screen is a step, so Back goes song → list instead of leaving */
+let listY=0;
 function nav(st){try{history.pushState(st,'')}catch(e){}showState(st)}
 function showState(st){st=st||{v:'list'};stopScroll();
   const id=st.id&&songs.some(x=>x.id===st.id)?st.id:null;
   $('setDlg').classList.toggle('hide',st.v!=='settings');if(st.v==='settings')fillSettings();
-  const was=cur;cur=id;editing=st.v==='edit'&&!!id;
-  if(!cur)wake(false);renderList();renderSong();if(cur!==was||st.v==='edit')window.scrollTo(0,0)}
+  const was=cur;if(!was&&id)listY=window.scrollY;cur=id;editing=st.v==='edit'&&!!id;
+  if(!cur)wake(false);renderList();renderSong();
+  if(!cur&&was)requestAnimationFrame(()=>window.scrollTo(0,listY));else if(cur!==was||st.v==='edit')window.scrollTo(0,0)}
 function goBack(){if(history.state&&history.state.v&&history.state.v!=='list')history.back();else showState({v:'list'})}
 window.addEventListener('popstate',e=>{const st=e.state||{v:'list'};songs=songs.filter(s=>!s._new||(st.v==='edit'&&st.id===s.id));
   ['dlg','impDlg'].forEach(d=>$(d).classList.add('hide'));showState(st)});
