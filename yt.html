@@ -1,12 +1,16 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Song Book player</title>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{width:100%;height:100%}</style></head><body><div id="p"></div>
 <script>
-var v=(new URLSearchParams(location.search).get('v')||'').replace(/[^\w-]/g,'').slice(0,11),P,ready=false,q=null;
+var v=(new URLSearchParams(location.search).get('v')||'').replace(/[^\w-]/g,'').slice(0,11),P,ready=false,q=[];
 function send(m){m.sbyt=1;parent.postMessage(m,'*')}
-function cmd(c){if(!ready){q=c;return}if(c==='play')P.playVideo();else if(c==='pause')P.pauseVideo();else if(c==='stop')P.stopVideo()}
+function cmd(m){if(!ready){q.push(m);return}var c=m.sbcmd;
+  if(c==='play')P.playVideo();else if(c==='pause')P.pauseVideo();else if(c==='stop')P.stopVideo();
+  else if(c==='seek'){P.seekTo(+m.t||0,true);tick()}else if(c==='rate')P.setPlaybackRate(+m.r||1)}
+function tick(){if(ready)send({t:P.getCurrentTime()||0,d:P.getDuration()||0})}
+setInterval(tick,500);
 function onYouTubeIframeAPIReady(){P=new YT.Player('p',{videoId:v,width:'100%',height:'100%',
   playerVars:{playsinline:1,rel:0,autoplay:1,modestbranding:1},
-  events:{onReady:function(){ready=true;if(q)cmd(q);else P.playVideo()},
-          onStateChange:function(e){send({state:e.data})},onError:function(e){send({error:e.data})}}})}
-addEventListener('message',function(e){if(e.data&&e.data.sbcmd)cmd(e.data.sbcmd)});
+  events:{onReady:function(){ready=true;if(q.length){q.forEach(cmd);q=[]}else P.playVideo();tick()},
+          onStateChange:function(e){send({state:e.data});tick()},onError:function(e){send({error:e.data})}}})}
+addEventListener('message',function(e){if(e.data&&e.data.sbcmd)cmd(e.data)});
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>
