@@ -262,7 +262,7 @@ const FLAT_MAJ=new Set([5,10,3,8,1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs=[],cur=null,editing=false,q='';
-const APP_VERSION='3.2';
+const APP_VERSION='3.3';
 const DEF={theme:'system',fs:22,lh:'1.25',chords:true,acc:'auto',capo:false,awake:true,spd:4,sort:'num',sync:true};
 let P={...DEF};try{const o=JSON.parse(localStorage.getItem('sb.prefs')||'null');if(o)P={...DEF,...o};else{const f=+localStorage.getItem('sb.fs');if(f)P.fs=f;P.capo=localStorage.getItem('sb.gtr')==='1'}}catch(e){}
 function savePrefs(){try{localStorage.setItem('sb.prefs',JSON.stringify(P))}catch(e){}}
@@ -430,27 +430,24 @@ function pitch(b,sr){let rms=0;for(const v of b)rms+=v*v;if(Math.sqrt(rms/b.leng
   for(let l=minL+1;l<bl;l++)if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>best*0.9){bl=l;break}
   const a=c[bl-1],m=c[bl],z=c[bl+1],sh=(a-z)/(2*(a-2*m+z))||0;return sr/(bl+sh)}
 
-/* Fast-scroll handle (Android-style): a small grip on the right edge that appears while you scroll.
-   Only the grip itself can be dragged, so normal swipes anywhere on the list always scroll up and down. */
+/* A–Z letters on the right edge, in their own gutter (rows never sit under them, so swiping a row always scrolls).
+   Touch or drag the letters to jump. No scroll listeners: nothing runs while you scroll, so scrolling stays smooth. */
 const isWide=()=>!matchMedia('(max-width:760px)').matches;
-const scroller=()=>isWide()?$('side'):document.scrollingElement;
-function azTrack(){if(isWide()){const sr=$('side').getBoundingClientRect(),c=$('chips').getBoundingClientRect();const t=Math.max(c.bottom,sr.top)+8;return {t,h:Math.max(80,sr.bottom-t-60),x:sr.right-40}}
-  return {t:70,h:Math.max(80,innerHeight-150),x:innerWidth-40}}
-let azHide=0,azDrag=false,azLive=0;
-function placeAz(show){const az=$('az');if(!az)return;if(isWide())document.documentElement.style.setProperty('--srchH',$('side').querySelector('.srch').offsetHeight+'px');
-  const sc=scroller(),max=sc.scrollHeight-sc.clientHeight,tr=azTrack();const f=max>0?Math.min(1,Math.max(0,sc.scrollTop/max)):0;
-  az.style.left=tr.x+'px';az.style.top=(tr.t+f*(tr.h-48))+'px';
-  if(show&&!azDrag){az.classList.remove('live');clearTimeout(azLive);azLive=setTimeout(()=>az.classList.add('live'),350)}
-  if(show&&max>600||azDrag){az.classList.add('vis');clearTimeout(azHide);if(!azDrag)azHide=setTimeout(()=>az.classList.remove('vis','live'),1800)}}
-function letterAtTop(){const top=isWide()?$('chips').getBoundingClientRect().bottom+4:60;let L='';for(const h of document.querySelectorAll('#list .lh')){if(h.getBoundingClientRect().top<=top+30)L=h.textContent;else break}return L||(document.querySelector('#list .lh')||{}).textContent||''}
-(()=>{const az=$('az'),bub=$('azb');az.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg>';
-  const move=y=>{const tr=azTrack(),sc=scroller(),f=Math.min(1,Math.max(0,(y-tr.t-24)/(tr.h-48)));sc.scrollTop=f*(sc.scrollHeight-sc.clientHeight);placeAz(true);const L=letterAtTop();if(L){bub.textContent=L;bub.classList.remove('hide')}};
-  az.addEventListener('pointerdown',e=>{if(!az.classList.contains('live'))return;azDrag=true;az.setPointerCapture(e.pointerId);az.classList.add('act');e.preventDefault();move(e.clientY)});
-  az.addEventListener('pointermove',e=>{if(azDrag)move(e.clientY)});
-  const end=()=>{if(!azDrag)return;azDrag=false;az.classList.remove('act');setTimeout(()=>bub.classList.add('hide'),300);placeAz(true)};az.addEventListener('pointerup',end);az.addEventListener('pointercancel',end)})();
-addEventListener('scroll',()=>{if(!isWide())placeAz(true)},{passive:true});
-$('side').addEventListener('scroll',()=>{if(isWide())placeAz(true)},{passive:true});
-addEventListener('resize',()=>requestAnimationFrame(()=>placeAz(false)));
+function placeAz(){const az=$('az');if(!az)return;const n=Math.max(1,az.children.length);let t,h,x;
+  if(isWide()){const sh=$('side').querySelector('.srch').offsetHeight;document.documentElement.style.setProperty('--srchH',sh+'px');document.documentElement.style.setProperty('--pinH',(sh+$('chips').offsetHeight)+'px');const sr=$('side').getBoundingClientRect(),c=$('chips').getBoundingClientRect();t=Math.max(c.bottom,sr.top)+8;h=Math.max(120,innerHeight-t-14);x=sr.right-26}
+  else{t=Math.max(96,innerHeight*0.14);h=innerHeight-t-24;x=innerWidth-26}
+  az.style.left=x+'px';az.style.top=t+'px';az.style.height=h+'px';az.style.fontSize=Math.max(8,Math.min(12,h/n/1.5))+'px'}
+(()=>{const az=$('az'),bub=$('azb');let on=false,last='';
+  const pick=y=>{const els=[...az.children];if(!els.length)return;let best=els[0];for(const e of els){if(y>=e.getBoundingClientRect().top-2)best=e}
+    const L=best.dataset.l;if(L===last)return;last=L;bub.textContent=L;bub.style.left=isWide()?($('side').getBoundingClientRect().width/2)+'px':'';bub.classList.remove('hide');els.forEach(e=>e.classList.toggle('on',e===best));
+    const h=document.getElementById('lh-'+L);if(!h)return;/* headers are sticky, so measure the first song under the header instead */const nx=h.nextElementSibling,hy=(nx?nx.getBoundingClientRect().top:h.getBoundingClientRect().top)-(nx?h.offsetHeight:0);
+    if(isWide()){const sd=$('side'),pin=sd.querySelector('.srch').offsetHeight+$('chips').offsetHeight;sd.scrollTop=hy-sd.getBoundingClientRect().top+sd.scrollTop-pin-4}
+    else window.scrollTo(0,hy+scrollY-8)};
+  az.addEventListener('pointerdown',e=>{on=true;last='';try{az.setPointerCapture(e.pointerId)}catch(x){}az.classList.add('act');e.preventDefault();pick(e.clientY)});
+  az.addEventListener('pointermove',e=>{if(on)pick(e.clientY)});
+  const end=()=>{if(!on)return;on=false;az.classList.remove('act');setTimeout(()=>{bub.classList.add('hide');[...az.children].forEach(e=>e.classList.remove('on'))},400)};
+  az.addEventListener('pointerup',end);az.addEventListener('pointercancel',end);az.addEventListener('lostpointercapture',end)})();
+addEventListener('resize',()=>requestAnimationFrame(placeAz));
 
 /* ================= CLOUD: live shared songs (Firebase) ================= */
 const FB={db:'https://song-book-7660c-default-rtdb.asia-southeast1.firebasedatabase.app',key:'AIzaSyDtNjc765jqSqQxYpmtmlsC9UzY1_S0Fpw'};
@@ -555,8 +552,8 @@ function renderList(){renderChips();
   let rows=songs.filter(s=>(cat==='all'||(cat==='fav'?favs.has(s.id):(s.cat||[]).includes(cat)))&&(!ql||(s.title+' '+(s.artist||'')+' '+words(s.chart).join(' ')).toLowerCase().includes(ql)));
   let last='',i=0;const html=rows.map(s=>{const L=(tkey(s.title)[0]||'#').toUpperCase();const h=L!==last&&!ql?`<div class="lh" id="lh-${esc(L)}">${esc(L)}</div>`:'';last=L;return h+songRow(s).replace('class="it','style="--d:'+Math.min(i++,20)+'" class="it')}).join('');
   const letters=[...new Set(rows.map(s=>(tkey(s.title)[0]||'#').toUpperCase()))];
-  $('az').classList.toggle('off',!!(ql||rows.length<15));
-  $('list').innerHTML=(cat==='all'&&!ql?homeHTML():'')+(rows.length?html:`<div class="empty">${cat==='fav'&&!ql?'No favourites yet. Open a song and tap ☆ Favourite.':'No songs match.'}</div>`);requestAnimationFrame(()=>placeAz(false))}
+  $('az').innerHTML=ql||rows.length<15?'':letters.map(L=>`<span data-l="${esc(L)}">${esc(L)}</span>`).join('');$('az').classList.toggle('off',!!(ql||rows.length<15));
+  $('list').innerHTML=(cat==='all'&&!ql?homeHTML():'')+(rows.length?html:`<div class="empty">${cat==='fav'&&!ql?'No favourites yet. Open a song and tap ☆ Favourite.':'No songs match.'}</div>`);requestAnimationFrame(placeAz)}
 function homeHTML(){const last=songs.find(x=>x.id===LSget('sb.last',''));const t=(a,l)=>`<button class="ht" data-home="${a}">${ICO[a]}<span>${l}</span></button>`;
   return `<div class="home"><div class="hero"><p class="eyb">Chords &amp; lyrics for your</p><h2>Worship Band and Choir</h2>${last?`<button class="cont" data-id="${esc(last.id)}">${thumb(last,'sm')}<span><small>Continue</small><b>${esc(last.title)}</b></span>${ICO.play}</button>`:''}</div>${cloud.admin?`<button class="cont sug" data-home="inbox">${ICO.sets}<span><small>Editor</small><b>Suggestions${cloud.sugg?' ('+cloud.sugg+' waiting)':''}</b></span></button>`:''}<div class="hg">${t('tuner','Tuner')}${t('piano','Piano')}${t('metro','Metronome')}</div></div>`}
 function renderSets(){
@@ -857,9 +854,15 @@ button.pri,.pri{background:var(--acc)!important;color:#fff!important;border:0}
   .ht{min-width:0}.ht span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 
-#az,#az.act{display:grid!important;place-items:center;position:fixed;right:auto;transform:none;width:36px;height:48px;padding:0;border-radius:24px 0 0 24px;
-  background:var(--acc);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s;touch-action:none}
-#az.vis{opacity:.92}#az.vis.live{pointer-events:auto}#az.off,.app.open #az,body.focus #az,body.stage #az,body.pianomode #az{display:none!important}
+#az{display:flex!important;flex-direction:column;justify-content:space-between;align-items:center;position:fixed;right:auto;transform:none;width:24px;padding:4px 0;
+  font-weight:800;line-height:1;color:var(--acc);z-index:30;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:12px;background:none;box-shadow:none}
+#az span{display:block;width:22px;text-align:center;padding:0;border-radius:6px}
+#az.act{background:color-mix(in srgb,var(--panel) 88%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#az span.on{background:var(--acc);color:#fff}
+#az.off,.app.open #az,body.focus #az,body.stage #az,body.pianomode #az{display:none!important}
+#list{padding-right:26px}
+
+@media(min-width:761px){#list .lh{top:var(--pinH,104px)}}
 </style>
 </body>
 </html>
