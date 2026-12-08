@@ -77,11 +77,19 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #view>*{animation:fade .22s ease both}
-#az{display:none;position:absolute;right:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;padding:6px 3px;border-radius:12px;z-index:5;touch-action:none;user-select:none;font-size:11px;font-weight:700;color:var(--acc);line-height:1.35}
+#az{display:none;position:absolute;right:2px;top:50%;transform:translateY(-50%);flex-direction:column;align-items:center;padding:6px 3px;border-radius:12px;z-index:5;touch-action:none;user-select:none;font-size:11px;font-weight:700;color:var(--acc);line-height:1.35}
 #az span{padding:0 5px}#az span.on{color:light-dark(#fff,#121218);background:var(--acc);border-radius:6px}
 #az.act{background:color-mix(in srgb,var(--panel) 85%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.12)}
 #azb{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:20px;background:var(--acc);color:light-dark(#fff,#121218);font-size:44px;font-weight:800;display:grid;place-items:center;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 @media(max-width:760px){#az{display:flex;position:fixed;right:0;top:56%}.app.open #az{display:none}}
+@media(min-width:761px) and (pointer:coarse){#az{display:flex;position:absolute;top:60%;right:1px}}
+.side{height:100vh;height:100dvh;max-height:100dvh}
+.list{min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+@media(max-width:760px){.side{height:auto;max-height:none}.list{overflow:visible}}
+@media(min-width:1000px){.app{grid-template-columns:380px minmax(0,1fr)}}
+@media(min-width:1400px){.app{grid-template-columns:420px minmax(0,1fr)}}
+body.focus .side{display:none!important}body.focus .app{display:block}body.focus .main{display:block!important;max-width:1100px;margin:0 auto}
+#fsb.on{background:var(--acc);color:light-dark(#fff,#121218);border-color:var(--acc)}
 .ico{flex:none;vertical-align:middle}
 .home{padding:4px 14px 10px}
 .cont{width:100%;display:flex;align-items:center;gap:12px;justify-content:flex-start;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#121218);text-align:left;min-height:56px}
@@ -539,7 +547,7 @@ function renderSong(){
     <div class="grp"><span class="lb">Text</span><button class="sq" id="fm" aria-label="Smaller text">A−</button><button class="sq" id="fp" aria-label="Bigger text">A+</button></div>
     ${ytId(s.yt)?`<button id="yt">${mp.vid===ytId(s.yt)&&mp.playing?'❚❚ Pause':'▶ Play song'}</button>`:`<a class="btn" id="ytf" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent((s.title||'')+' '+(s.artist||''))}">Find on YouTube</a>`}<button id="scr" title="Auto-scroll">${scrolling?'■ Stop':'▶ Scroll'}</button><button id="ed">Edit</button>${s.edited?'<button id="sendch" class="pri">📤 Send my change</button>':''}
   </div>
-  <div class="bar2"><button id="fav" class="${favs.has(s.id)?'on':''}">${favs.has(s.id)?'★ Favourite':'☆ Favourite'}</button><button id="toset">${sets.some(x=>x.ids.includes(s.id))?'✓ In setlist':'+ Setlist'}</button><button id="mt" class="${metroOpen?'on':''}">♩ Metronome</button><button id="stg">⛶ Stage</button></div>
+  <div class="bar2"><button id="fav" class="${favs.has(s.id)?'on':''}">${favs.has(s.id)?'★ Favourite':'☆ Favourite'}</button><button id="toset">${sets.some(x=>x.ids.includes(s.id))?'✓ In setlist':'+ Setlist'}</button><button id="mt" class="${metroOpen?'on':''}">♩ Metronome</button><button id="stg">⛶ Stage</button><button id="fsb" class="${document.body.classList.contains('focus')?'on':''}">${document.body.classList.contains('focus')?'⤡ Show song list':'⤢ Full screen'}</button></div>
   ${metroOpen?`<div class="metro"><button class="sq" id="bm">−</button><span class="bpm"><span id="bv">${metro.bpm}</span><small style="font-size:12px;display:block;font-weight:400;color:var(--mut)">BPM</small></span><button class="sq" id="bp">+</button><button id="bb">${metro.beats} beats</button><button id="tap">Tap</button><button class="pri" id="bgo">${metro.on?'■ Stop':'▶ Start'}</button><span class="dots" id="dots">${'<i></i>'.repeat(metro.beats)}</span></div>`:''}
   <div class="meta">${s.key?`<span>Original key <b>${esc(shiftKey(s.key,0))}</b>${/m(?!aj)/.test(s.key.slice(1,3))?` <small>(${esc(s.key)})</small>`:''}</span>`:''}${s.tempo?`<span>Tempo <b>${esc(s.tempo)}</b></span>`:''}${s.beat?`<span>Beat <b>${esc(s.beat)}</b></span>`:''}${s.notes?`<span>Notes <b>${esc(s.notes)}</b></span>`:''}${!s.key?'<span>Set the original key in Edit to see key names when you transpose.</span>':''}</div>
   <div class="chart${P.chords?'':' nochords'}">${chartHTML(s.chart,shapeT,flats)}</div>`;
@@ -555,6 +563,7 @@ function renderSong(){
   if(metroOpen){$('bm').onclick=()=>metroSet(metro.bpm-2);$('bp').onclick=()=>metroSet(metro.bpm+2);$('bgo').onclick=()=>{metro.on?metroStop():metroStart();renderSong()};
     $('bb').onclick=()=>{const o=[4,3,6,2];metro.beats=o[(o.indexOf(metro.beats)+1)%o.length];metro.n=0;renderSong()};$('tap').onclick=tapTempo}
   $('stg').onclick=()=>stage(true);
+  $('fsb').onclick=()=>{const on=document.body.classList.toggle('focus');try{if(!window.AndroidApp){if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}catch(e){}renderSong()};
   bindSetNav();
   $('ed').onclick=()=>nav({v:'edit',id:cur});$('scr').onclick=()=>scrolling?stopScroll():startScroll();wake(true);
 }
@@ -598,7 +607,7 @@ function nav(st){try{history.pushState(st,'')}catch(e){}showState(st)}
 function showState(st){st=st||{v:'list'};stopScroll();
   const id=st.id&&songs.some(x=>x.id===st.id)?st.id:null;
   $('setDlg').classList.toggle('hide',st.v!=='settings');if(st.v==='settings')fillSettings();
-  curSet=st.set&&sets.some(x=>x.id===st.set)?st.set:null;if(id!==cur){metroStop();metroOpen=false}if(!id)stage(false);
+  curSet=st.set&&sets.some(x=>x.id===st.set)?st.set:null;if(id!==cur){metroStop();metroOpen=false}if(!id){stage(false);if(document.body.classList.contains('focus')){document.body.classList.remove('focus');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}}
   const nt=st.v==='tool'?st.t:null;if(nt!==tool){toolStop();tool=nt}
   const was=cur;if(!was&&(id||tool))listY=window.scrollY;cur=id;if(id)LSset('sb.last',id);editing=st.v==='edit'&&!!id;
   if(!cur)wake(false);renderList();renderSong();
