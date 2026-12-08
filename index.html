@@ -64,32 +64,50 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
 .it .snip{display:block;color:var(--mut);font-size:14px;font-style:italic;margin-top:2px}
 .it .snip mark{background:color-mix(in srgb,var(--acc) 25%,transparent);color:inherit;font-style:normal;border-radius:3px}
 .it .fv{color:#d9a400;margin-left:4px}
-.list{padding:0 8px 10px}
-.it{align-items:center;background:var(--bg);border:1px solid var(--line);margin:0 0 8px;border-radius:14px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.05);transition:transform .15s,box-shadow .15s;animation:rise .35s ease both;animation-delay:calc(var(--d,0)*18ms)}
-.it:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.08);background:var(--bg)}
-.it:active{transform:scale(.985)}
-.it.on{box-shadow:inset 4px 0 0 var(--acc),0 2px 8px rgba(0,0,0,.06)}
-.tile{flex:none;width:46px;height:46px;border-radius:12px;background:var(--tc);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px;line-height:1;position:relative;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
-.tile small{position:absolute;bottom:3px;right:5px;font-size:10px;font-weight:600;opacity:.85}
+.list{padding:0 0 24px;position:relative}
+.it{align-items:center;gap:14px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:12px 34px 12px 18px;min-height:60px;animation:fadein .3s ease both}
+.it:hover{background:color-mix(in srgb,var(--acc) 6%,transparent);transform:none;box-shadow:none}
+.it:active{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.it.on{background:color-mix(in srgb,var(--acc) 10%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+.it .n{color:var(--mut);font-size:13px;width:2em;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.it .t{font-weight:600;font-size:17px;letter-spacing:-.005em}
+.it .k{font-size:13.5px}
 .it .tx{min-width:0;flex:1}
-.lh{font-weight:800;color:var(--acc);font-size:15px;margin:12px 6px 6px;letter-spacing:.05em}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes fade{from{opacity:0}to{opacity:1}}
-#view>*{animation:fade .25s ease both}
-.home{padding:2px 6px 6px}.cont{width:100%;justify-content:flex-start;margin:0 0 10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 12%,var(--bg));border-color:color-mix(in srgb,var(--acc) 35%,var(--line));text-align:left}
-.hg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
-.ht{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;min-height:74px;border-radius:14px;font-size:14px;font-weight:600;background:var(--bg);animation:rise .35s ease both}
-.ht span{font-size:24px}
-.tool h2{margin:6px 0 4px}.tun{text-align:center;margin-top:12px}.tn{font-size:88px;font-weight:800;line-height:1;transition:color .2s}.tun.ok .tn{color:#1f9d55}
-.hz{color:var(--mut);margin:6px 0 14px}.meter{position:relative;height:16px;border-radius:9px;background:linear-gradient(90deg,#e0533d,#f2c14e 40%,#1f9d55 50%,#f2c14e 60%,#e0533d);margin:0 auto;max-width:460px}
-.mk{position:absolute;left:50%;top:-6px;bottom:-6px;width:2px;background:var(--ink)}.nd{position:absolute;top:-10px;width:6px;height:36px;margin-left:-3px;border-radius:3px;background:var(--ink);left:50%;transition:left .1s}
+.lh{position:sticky;top:0;z-index:2;background:var(--panel);font-weight:700;color:var(--mut);font-size:12.5px;letter-spacing:.12em;padding:14px 18px 6px;margin:0;border-bottom:1px solid var(--line)}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#view>*{animation:fade .22s ease both}
+#az{display:none;position:absolute;right:2px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;padding:6px 3px;border-radius:12px;z-index:5;touch-action:none;user-select:none;font-size:11px;font-weight:700;color:var(--acc);line-height:1.35}
+#az span{padding:0 5px}#az span.on{color:light-dark(#fff,#121218);background:var(--acc);border-radius:6px}
+#az.act{background:color-mix(in srgb,var(--panel) 85%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+#azb{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:20px;background:var(--acc);color:light-dark(#fff,#121218);font-size:44px;font-weight:800;display:grid;place-items:center;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+@media(max-width:760px){#az{display:flex;position:fixed;right:0;top:56%}.app.open #az{display:none}}
+.ico{flex:none;vertical-align:middle}
+.home{padding:4px 14px 10px}
+.cont{width:100%;display:flex;align-items:center;gap:12px;justify-content:flex-start;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#121218);text-align:left;min-height:56px}
+.cont small{display:block;font-size:12px;opacity:.85;letter-spacing:.04em;text-transform:uppercase}.cont b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
+.ht{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 4px;border-radius:12px;font-size:14px;font-weight:600;background:var(--bg);color:var(--ink)}
+.ht .ico{color:var(--acc)}
+.chips button{font-weight:600}
+.hdr h1{letter-spacing:-.02em}
+.tool h2{display:flex;align-items:center;gap:10px;margin:6px 0 4px}.tool h2 .ico{color:var(--acc);width:28px;height:28px}
+.tun{text-align:center;margin-top:12px}.tn{font-size:88px;font-weight:800;line-height:1;transition:color .2s}.tun.ok .tn{color:#1f9d55}
+.hz{color:var(--mut);margin:6px 0 14px}.meter{position:relative;height:14px;border-radius:9px;background:linear-gradient(90deg,#e0533d,#f2c14e 40%,#1f9d55 50%,#f2c14e 60%,#e0533d);margin:0 auto;max-width:460px}
+.mk{position:absolute;left:50%;top:-6px;bottom:-6px;width:2px;background:var(--ink)}.nd{position:absolute;top:-10px;width:6px;height:34px;margin-left:-3px;border-radius:3px;background:var(--ink);left:50%;transition:left .1s}
 .tl{display:flex;justify-content:space-between;max-width:460px;margin:8px auto;color:var(--mut);font-size:14px}.tl #tc{font-weight:700;color:var(--ink)}
-.strs{display:flex;gap:8px;justify-content:center;margin:16px 0 4px}.strs button{width:50px;height:50px;border-radius:50%;font-weight:800;font-size:18px}.strs button.on{background:var(--acc);color:light-dark(#fff,#121218)}
+.strs{display:flex;gap:8px;justify-content:center;margin:16px 0 4px}.strs button{width:50px;height:50px;border-radius:50%;font-weight:800;font-size:18px;padding:0}.strs button.on{background:var(--acc);color:light-dark(#fff,#121218)}
 .big{font-size:18px;padding:12px 26px;margin-top:10px}
-.pctl{display:flex;align-items:center;gap:12px;margin:12px 0}.piano{position:relative;display:flex;height:200px;max-width:760px;user-select:none;touch-action:none}
-.wk{flex:1;height:100%;border-radius:0 0 8px 8px;background:#fff;color:#555;border:1px solid #999;display:flex;align-items:flex-end;justify-content:center;padding:0 0 8px;font-size:11px;min-width:0}
-.bkk{position:absolute;top:0;width:calc(100%/20);height:60%;background:#222;border:1px solid #000;border-radius:0 0 6px 6px;padding:0;z-index:2;min-height:0}
+body.pianomode .side,body.pianomode .back,body.pianomode #mp{display:none!important}
+body.pianomode .app{display:block}body.pianomode .main{display:block!important;padding:8px 10px}
+.ptool{display:flex;flex-direction:column;height:calc(100dvh - 16px)}
+.pctl{display:flex;align-items:center;gap:8px;margin:0 0 8px}.pctl .pt{display:flex;align-items:center;gap:8px;font-size:18px}.pctl .pt .ico{color:var(--acc)}
+.rot{text-align:center;color:var(--mut);margin:4px 0 8px}
+.piano{position:relative;display:flex;flex:1;min-height:180px;user-select:none;touch-action:none;border-radius:10px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.wk{flex:1;height:100%;border-radius:0 0 8px 8px;background:linear-gradient(#f4f4f4,#fff 12%);color:#666;border:1px solid #aaa;border-top:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 10px;font-size:12px;min-width:0;min-height:0}
+.bkk{position:absolute;top:0;height:62%;background:linear-gradient(#111,#333);border:1px solid #000;border-radius:0 0 6px 6px;padding:0;z-index:2;min-height:0;box-shadow:0 3px 4px rgba(0,0,0,.35)}
 .wk.dn{background:color-mix(in srgb,var(--acc) 35%,#fff)}.bkk.dn{background:var(--acc)}
+@media(orientation:portrait){.piano{flex:0 0 340px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .setrow{display:flex;align-items:center;gap:6px;padding:6px 14px;border-bottom:1px solid var(--line)}
 .setrow .it{flex:1;border:0;padding:8px 0;background:none}
@@ -106,6 +124,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#
   <div class="srch"><input id="q" type="search" placeholder="Search title or words" aria-label="Search songs"><button id="add" title="Add a song">+ Add</button></div>
   <div class="chips" id="chips" role="tablist" aria-label="Song groups"></div>
   <div class="list" id="list"></div>
+  <div id="az" aria-hidden="true"></div><div id="azb" class="hide"></div>
   <div class="tools"><button id="sync" class="pri">Get latest songs</button><button id="exp">Share</button><button id="imp">Import</button><input type="file" id="impFile" accept=".json,.txt,application/json,text/plain" class="hide"></div>
 </aside>
 <style>
@@ -230,7 +249,7 @@ const FLAT_MAJ=new Set([5,10,3,8,1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs=[],cur=null,editing=false,q='';
-const APP_VERSION='2.1';
+const APP_VERSION='2.2';
 const DEF={theme:'system',fs:22,lh:'1.25',chords:true,acc:'auto',capo:false,awake:true,spd:4,sort:'num',sync:true};
 let P={...DEF};try{const o=JSON.parse(localStorage.getItem('sb.prefs')||'null');if(o)P={...DEF,...o};else{const f=+localStorage.getItem('sb.fs');if(f)P.fs=f;P.capo=localStorage.getItem('sb.gtr')==='1'}}catch(e){}
 function savePrefs(){try{localStorage.setItem('sb.prefs',JSON.stringify(P))}catch(e){}}
@@ -348,24 +367,30 @@ window.addEventListener('message',e=>{const d=e.data;if(!d||!d.sbyt||d.t===undef
 let tool=null,tun=null,pianoOct=4;
 const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const STR=[['E',40],['A',45],['D',50],['G',55],['B',59],['e',64]];
-function toolStop(){if(tun){cancelAnimationFrame(tun.raf);try{tun.stream.getTracks().forEach(t=>t.stop())}catch(e){}tun=null}if(tool==='metro')metroStop()}
+function pianoMode(on){document.body.classList.toggle('pianomode',on);try{if(window.AndroidApp&&AndroidApp.orient){AndroidApp.orient(on?'land':'auto');return}
+  if(on){const d=document.documentElement;(d.requestFullscreen?d.requestFullscreen():Promise.reject()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}
+  else{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}}catch(e){}}
+window.addEventListener('resize',()=>{if(tool==='piano')renderTool()});
+function toolStop(){if(tool==='piano')pianoMode(false);if(tun){cancelAnimationFrame(tun.raf);try{tun.stream.getTracks().forEach(t=>t.stop())}catch(e){}tun=null}if(tool==='metro')metroStop()}
 function ac(){actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}
 function renderTool(){const back='';
-  if(tool==='tuner'){$('view').innerHTML=`${back}<div class="tool"><h2>🎸 Guitar tuner</h2><p class="by">Standard tuning E A D G B E. Play one string at a time.</p>
+  if(tool==='tuner'){$('view').innerHTML=`${back}<div class="tool"><h2>${ICO.tuner} Guitar tuner</h2><p class="by">Standard tuning E A D G B E. Play one string at a time.</p>
     <div class="tun"><div class="tn" id="tn">–</div><div class="hz" id="hz">Tap Start and allow the microphone</div>
     <div class="meter"><div class="mk"></div><div class="nd" id="nd"></div></div><div class="tl"><span>♭ flat</span><span id="tc">in tune</span><span>sharp ♯</span></div>
     <div class="strs">${STR.map(([n,m])=>`<button data-ref="${m}">${n}</button>`).join('')}</div><p class="by">Tap a string to hear its note.</p>
     <button class="pri big" id="tgo">🎤 Start tuner</button></div></div>`;
     $('tgo').onclick=()=>tun?(toolStop(),renderTool()):tunerStart();
     $('view').querySelector('.strs').onclick=e=>{const b=e.target.closest('[data-ref]');if(b)pluck(+b.dataset.ref)};return}
-  if(tool==='piano'){const wk=[0,2,4,5,7,9,11],bk={1:0,3:1,6:3,8:4,10:5};let k='';
-    for(let o=0;o<2;o++){wk.forEach((p,i)=>k+=`<button class="wk" data-m="${p+12*o}"><span>${NOTES[p]}${pianoOct+o}</span></button>`)}
-    let b='';for(let o=0;o<2;o++)for(const p in bk)b+=`<button class="bkk" data-m="${+p+12*o}" style="left:calc(${(o*7+bk[p]+1)}*100%/14 - 100%/40)"></button>`;
-    $('view').innerHTML=`${back}<div class="tool"><h2>🎹 Piano</h2><p class="by">Tap the keys to find a note or check a chord.</p>
-    <div class="pctl"><button id="po-">◀ Lower</button><b>Octave ${pianoOct}</b><button id="po+">Higher ▶</button></div><div class="piano">${k}${b}</div></div>`;
-    $('po-').onclick=()=>{pianoOct=Math.max(2,pianoOct-1);renderTool()};$('po+').onclick=()=>{pianoOct=Math.min(6,pianoOct+1);renderTool()};
-    const pv=$('view').querySelector('.piano');pv.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t)return;e.preventDefault();t.classList.add('dn');setTimeout(()=>t.classList.remove('dn'),180);tone(12*(pianoOct+1)+ +t.dataset.m,1.2)});return}
-  if(tool==='metro'){if(!metro.bpm)metro.bpm=80;$('view').innerHTML=`${back}<div class="tool"><h2>♩ Metronome</h2><p class="by">Tap “Tap” in time with a song to set the speed.</p>
+  if(tool==='piano'){if(!document.body.classList.contains('pianomode'))pianoMode(true);
+    const oct=window.innerWidth>=700?3:2,wk=[0,2,4,5,7,9,11],bk={1:0,3:1,6:3,8:4,10:5},W=oct*7;let k='',b='';
+    for(let o=0;o<oct;o++)wk.forEach(p=>k+=`<button class="wk" data-m="${p+12*o}"><span>${NOTES[p]}${pianoOct+o}</span></button>`);
+    for(let o=0;o<oct;o++)for(const p in bk)b+=`<button class="bkk" data-m="${+p+12*o}" style="left:calc(${(o*7+bk[p]+1)}*100%/${W} - 100%/${W*3});width:calc(100%/${W*1.5})"></button>`;
+    const port=window.innerHeight>window.innerWidth;
+    $('view').innerHTML=`<div class="tool ptool"><div class="pctl"><button onclick="goBack()" aria-label="Close piano">✕</button><b class="pt">${ICO.piano} Piano</b><span class="sp"></span><button id="po-">◀</button><b>C${pianoOct}–B${pianoOct+oct-1}</b><button id="po+">▶</button></div>
+    ${port?'<p class="rot">↻ Turn your phone sideways for a bigger keyboard</p>':''}<div class="piano">${k}${b}</div></div>`;
+    $('po-').onclick=()=>{pianoOct=Math.max(1,pianoOct-1);renderTool()};$('po+').onclick=()=>{pianoOct=Math.min(7-oct,pianoOct+1);renderTool()};
+    const pv=$('view').querySelector('.piano');pv.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-m]');if(!t)return;e.preventDefault();t.classList.add('dn');setTimeout(()=>t.classList.remove('dn'),180);tone(12*(pianoOct+1)+ +t.dataset.m,1.4)});return}
+  if(tool==='metro'){if(!metro.bpm)metro.bpm=80;$('view').innerHTML=`${back}<div class="tool"><h2>${ICO.metro} Metronome</h2><p class="by">Tap “Tap” in time with a song to set the speed.</p>
     <div class="metro big"><button class="sq" id="bm">−</button><span class="bpm"><span id="bv">${metro.bpm}</span><small style="font-size:12px;display:block;font-weight:400;color:var(--mut)">BPM</small></span><button class="sq" id="bp">+</button><button id="bb">${metro.beats} beats</button><button id="tap">Tap</button><button class="pri" id="bgo">${metro.on?'■ Stop':'▶ Start'}</button><span class="dots" id="dots">${'<i></i>'.repeat(metro.beats)}</span></div></div>`;
     $('bm').onclick=()=>metroSet(metro.bpm-2);$('bp').onclick=()=>metroSet(metro.bpm+2);$('bgo').onclick=()=>{metro.on?metroStop():metroStart();renderTool()};
     $('bb').onclick=()=>{const o=[4,3,6,2];metro.beats=o[(o.indexOf(metro.beats)+1)%o.length];metro.n=0;renderTool()};$('tap').onclick=tapTempo}}
@@ -390,15 +415,31 @@ function pitch(b,sr){let rms=0;for(const v of b)rms+=v*v;if(Math.sqrt(rms/b.leng
   for(let l=minL+1;l<bl;l++)if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>best*0.9){bl=l;break}
   const a=c[bl-1],m=c[bl],z=c[bl+1],sh=(a-z)/(2*(a-2*m+z))||0;return sr/(bl+sh)}
 
+/* A–Z rail: drag up and down to jump */
+(()=>{const az=$('az'),bub=$('azb');let on=false;
+  const pick=y=>{const els=[...az.children];if(!els.length)return;let best=els[0];for(const e of els){const r=e.getBoundingClientRect();if(y>=r.top)best=e}
+    const L=best.dataset.l;bub.textContent=L;bub.classList.remove('hide');const h=document.getElementById('lh-'+L);if(h)h.scrollIntoView({block:'start'});
+    els.forEach(e=>e.classList.toggle('on',e===best))};
+  az.addEventListener('pointerdown',e=>{on=true;az.setPointerCapture(e.pointerId);az.classList.add('act');pick(e.clientY);e.preventDefault()});
+  az.addEventListener('pointermove',e=>{if(on)pick(e.clientY)});
+  const end=()=>{on=false;az.classList.remove('act');setTimeout(()=>bub.classList.add('hide'),350)};az.addEventListener('pointerup',end);az.addEventListener('pointercancel',end)})();
+
 function status(t){$('status').textContent=t}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hide'),2200)}
 
-const CATS=[['all','All',0],['fav','⭐ Favourites',0],['sets','📋 Setlists',0],['Wedding','Wedding',1],['Worship','Praise & Worship',1],['Hymns','Hymns',1],['Christmas','Christmas',1]];
+const CATS=[['all','All',0],['fav','Favourites',0],['sets','Setlists',0],['Wedding','Wedding',1],['Worship','Praise & Worship',1],['Hymns','Hymns',1],['Christmas','Christmas',1]];
 const LSget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
 const LSset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let favs=new Set(LSget('sb.favs',[])),sets=LSget('sb.sets',[]),cat=LSget('sb.cat','all');if(cat==='Mass')cat='all';let _x,openSet=null,curSet=null;
 const saveFavs=()=>LSset('sb.favs',[...favs]),saveSets=()=>LSset('sb.sets',sets);
 const words=c=>String(c||'').split('\n').filter(l=>!/^#/.test(l)).map(l=>l.replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim()).filter(Boolean);
+const SV=(d,w)=>`<svg class="ico" viewBox="0 0 24 24" width="${w||22}" height="${w||22}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO={sets:SV('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
+ fav:SV('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+ tuner:SV('<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-6"/><path d="M4 17h16"/>'),
+ piano:SV('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v10M12 4v10M16 4v10M7 14h2M11 14h2M15 14h2M8 14v6M12 14v6M16 14v6"/>'),
+ metro:SV('<path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/><path d="M7 15h10"/>'),
+ play:SV('<path d="M7 4v16l13-8z"/>',18)};
 const tkey=t=>String(t||'').toLowerCase().replace(/^[^a-z0-9]+/,'');
 function sortSongs(){songs.sort((a,b)=>tkey(a.title).localeCompare(tkey(b.title)))}
 const num=s=>songs.indexOf(s)+1;
@@ -407,15 +448,17 @@ const tileCol=s=>GCOL[(s.cat||[])[0]]||'#6b6b85';
 function renderChips(){$('chips').innerHTML=CATS.map(c=>`<button data-c="${c[0]}" class="${cat===c[0]?'on':''}" role="tab" aria-selected="${cat===c[0]}">${c[1]}</button>`).join('')}
 function songRow(s,extra){const ql=q.trim().toLowerCase();let snip='';
   if(ql&&!(s.title+' '+(s.artist||'')).toLowerCase().includes(ql)){const l=words(s.chart).find(x=>x.toLowerCase().includes(ql));if(l){const i=l.toLowerCase().indexOf(ql);snip=`<span class="snip">“${esc(l.slice(0,i))}<mark>${esc(l.slice(i,i+ql.length))}</mark>${esc(l.slice(i+ql.length))}”</span>`}}
-  return `<button class="it${cur===s.id?' on':''}" data-id="${esc(s.id)}"${extra||''}><span class="tile" style="--tc:${tileCol(s)}">${esc((tkey(s.title)[0]||'#').toUpperCase())}<small>${num(s)}</small></span><span class="tx"><span class="t">${esc(s.title||'Untitled')}${favs.has(s.id)?'<span class="fv">★</span>':''}</span><span class="k">${s.key?'Key '+esc(shiftKey(s.key,s.transpose||0)):'No key set'}${s.artist?' · '+esc(s.artist):''}</span>${snip}</span></button>`}
+  return `<button class="it${cur===s.id?' on':''}" data-id="${esc(s.id)}"${extra||''}><span class="n">${num(s)}</span><span class="tx"><span class="t">${esc(s.title||'Untitled')}${favs.has(s.id)?'<span class="fv">★</span>':''}</span><span class="k">${s.key?'Key '+esc(shiftKey(s.key,s.transpose||0)):'No key set'}${s.artist?' · '+esc(s.artist):''}</span>${snip}</span></button>`}
 function renderList(){renderChips();
   if(cat==='sets')return renderSets();
   const ql=q.trim().toLowerCase();
   let rows=songs.filter(s=>(cat==='all'||(cat==='fav'?favs.has(s.id):(s.cat||[]).includes(cat)))&&(!ql||(s.title+' '+(s.artist||'')+' '+words(s.chart).join(' ')).toLowerCase().includes(ql)));
-  let last='',i=0;const html=rows.map(s=>{const L=(tkey(s.title)[0]||'#').toUpperCase();const h=L!==last&&!ql?`<div class="lh">${esc(L)}</div>`:'';last=L;return h+songRow(s).replace('class="it','style="--d:'+Math.min(i++,20)+'" class="it')}).join('');
+  let last='',i=0;const html=rows.map(s=>{const L=(tkey(s.title)[0]||'#').toUpperCase();const h=L!==last&&!ql?`<div class="lh" id="lh-${esc(L)}">${esc(L)}</div>`:'';last=L;return h+songRow(s).replace('class="it','style="--d:'+Math.min(i++,20)+'" class="it')}).join('');
+  const letters=[...new Set(rows.map(s=>(tkey(s.title)[0]||'#').toUpperCase()))];
+  $('az').innerHTML=ql||rows.length<15?'':letters.map(L=>`<span data-l="${esc(L)}">${esc(L)}</span>`).join('');
   $('list').innerHTML=(cat==='all'&&!ql?homeHTML():'')+(rows.length?html:`<div class="empty">${cat==='fav'&&!ql?'No favourites yet. Open a song and tap ☆ Favourite.':'No songs match.'}</div>`)}
-function homeHTML(){const last=songs.find(x=>x.id===LSget('sb.last',''));const t=(ic,l,a)=>`<button class="ht" data-home="${a}"><span>${ic}</span>${l}</button>`;
-  return `<div class="home">${last?`<button class="cont" data-id="${esc(last.id)}">▶ Continue: <b>${esc(last.title)}</b></button>`:''}<div class="hg">${t('📋','Setlists','sets')}${t('⭐','Favourites','fav')}${t('🎸','Tuner','tuner')}${t('🎹','Piano','piano')}${t('♩','Metronome','metro')}${t('🎲','Surprise me','rand')}</div></div>`}
+function homeHTML(){const last=songs.find(x=>x.id===LSget('sb.last',''));const t=(a,l)=>`<button class="ht" data-home="${a}">${ICO[a]}<span>${l}</span></button>`;
+  return `<div class="home">${last?`<button class="cont" data-id="${esc(last.id)}">${ICO.play}<span><small>Continue</small><b>${esc(last.title)}</b></span></button>`:''}<div class="hg">${t('tuner','Tuner')}${t('piano','Piano')}${t('metro','Metronome')}</div></div>`}
 function renderSets(){
   const st=sets.find(x=>x.id===openSet);
   if(!st){$('list').innerHTML=`<div class="sethd"><button class="pri" id="nset">+ New setlist</button></div>`+(sets.length?sets.map(x=>`<div class="setrow"><button class="it" data-set="${x.id}"><span class="n">📋</span><span><span class="t">${esc(x.name)}</span><span class="k">${x.ids.length} song${x.ids.length===1?'':'s'}</span></span></button></div>`).join(''):'<div class="empty">Make a setlist for Sunday Mass, a wedding or practice. Then open each song and tap “+ Setlist”, or add songs here.</div>');return}
