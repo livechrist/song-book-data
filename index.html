@@ -208,6 +208,10 @@ body.stage .main{padding-top:60px!important}
 .seg3 button{border:0;border-radius:0;min-height:40px;padding:0 11px;background:var(--bg)}
 .seg3 button.on{background:var(--acc);color:light-dark(#fff,#121218);font-weight:700}
 .about{color:var(--mut);font-size:13px;margin:14px 0 0}
+.fld{width:100%;margin:0 0 8px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--bg)}.card .ch{display:flex;flex-direction:column;gap:2px}
+.card summary{cursor:pointer;color:var(--acc);margin:6px 0}.pv{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;background:var(--panel);padding:10px;border-radius:8px;max-height:50vh;overflow:auto}
+.cont.sug{background:var(--panel);color:var(--ink);border-color:var(--line)}.cont.sug .ico{color:var(--acc)}
 #scr.on{background:var(--acc);color:light-dark(#fff,#121218);border-color:var(--acc)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:10}
 @media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none;border-right:0}.app.open .side{display:none}.app:not(.open) .main{display:none}.back{display:inline-block}.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -245,6 +249,7 @@ body.stage .main{padding-top:60px!important}
  <label class="row2"><span>Check for new songs automatically</span><input type="checkbox" id="optSync"></label>
  <div class="row2"><span>Reset songs<small>Removes your own edits on this device and reloads the latest list</small></span><button id="optReset">Reset</button></div>
 </div>
+<div class="sg"><div class="sl">Editor account</div><div id="acct"></div></div>
 <p class="about" id="about"></p>
 </div></div>
 <div id="impDlg" class="dlg hide"><div class="imp"><h3 style="margin:0 0 8px">Import songs</h3><p style="margin:0 0 10px;font-size:15px">Choose a song file someone shared with you, or paste the shared text below. Songs with the same title are updated; new ones are added.</p><button id="impPick" style="width:100%;margin-bottom:10px">Choose file…</button><textarea id="impText" placeholder="…or paste shared songs here"></textarea><div class="acts"><button id="impNo">Cancel</button><button id="impYes" class="pri">Import</button></div></div></div>
@@ -257,7 +262,7 @@ const FLAT_MAJ=new Set([5,10,3,8,1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs=[],cur=null,editing=false,q='';
-const APP_VERSION='2.2';
+const APP_VERSION='3.0';
 const DEF={theme:'system',fs:22,lh:'1.25',chords:true,acc:'auto',capo:false,awake:true,spd:4,sort:'num',sync:true};
 let P={...DEF};try{const o=JSON.parse(localStorage.getItem('sb.prefs')||'null');if(o)P={...DEF,...o};else{const f=+localStorage.getItem('sb.fs');if(f)P.fs=f;P.capo=localStorage.getItem('sb.gtr')==='1'}}catch(e){}
 function savePrefs(){try{localStorage.setItem('sb.prefs',JSON.stringify(P))}catch(e){}}
@@ -432,6 +437,76 @@ function pitch(b,sr){let rms=0;for(const v of b)rms+=v*v;if(Math.sqrt(rms/b.leng
   az.addEventListener('pointermove',e=>{if(on)pick(e.clientY)});
   const end=()=>{on=false;az.classList.remove('act');setTimeout(()=>bub.classList.add('hide'),350)};az.addEventListener('pointerup',end);az.addEventListener('pointercancel',end)})();
 
+/* ================= CLOUD: live shared songs (Firebase) ================= */
+const FB={db:'https://song-book-7660c-default-rtdb.asia-southeast1.firebasedatabase.app',key:'AIzaSyDtNjc765jqSqQxYpmtmlsC9UzY1_S0Fpw'};
+const cloud={admin:false,live:false,sugg:0,es:null};
+const FIELDS=['title','artist','key','tempo','beat','notes','chart','yt','cat'];
+const pick=o=>{const r={};for(const f of FIELDS)if(o[f]!==undefined)r[f]=o[f];return r};
+let _ck=null;async function ckey(){return _ck||(_ck=await crypto.subtle.importKey('raw',Uint8Array.from(atob(DATA_KEY),c=>c.charCodeAt(0)),'AES-GCM',false,['encrypt','decrypt']))}
+async function enc(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(),new TextEncoder().encode(JSON.stringify(obj))));
+  const all=new Uint8Array(12+ct.length);all.set(iv);all.set(ct,12);let b='';for(let i=0;i<all.length;i+=8192)b+=String.fromCharCode.apply(null,all.subarray(i,i+8192));return btoa(b)}
+async function dec(b64){const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},await ckey(),raw.slice(12))))}
+/* auth (email + password, no SDK) */
+let auth=null;
+async function signIn(email,pw,create){const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${create?'signUp':'signInWithPassword'}?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'Sign-in failed');
+  auth={uid:j.localId,email:j.email,tok:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000};LSset('sb.auth',auth);await checkAdmin();return auth}
+function signOut(){auth=null;cloud.admin=false;try{localStorage.removeItem('sb.auth')}catch(e){}renderAll()}
+async function token(){if(!auth)return null;if(Date.now()<auth.exp-60000)return auth.tok;
+  const r=await fetch(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.ref)});
+  const j=await r.json();if(!r.ok){if(/TOKEN_EXPIRED|INVALID_REFRESH|USER_NOT_FOUND|USER_DISABLED/.test(JSON.stringify(j)))signOut();return null}
+  auth.tok=j.id_token;auth.ref=j.refresh_token;auth.exp=Date.now()+(+j.expires_in||3600)*1000;LSset('sb.auth',auth);return auth.tok}
+async function api(path,method,body){const t=await token();const r=await fetch(FB.db+path+'.json'+(t?'?auth='+encodeURIComponent(t):''),{method:method||'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  if(!r.ok)throw new Error('cloud '+r.status);return r.json()}
+async function checkAdmin(){cloud.admin=false;if(auth){try{cloud.admin=(await api('/admins/'+auth.uid))===true}catch(e){}}if(cloud.admin)countSugg();renderAll();return cloud.admin}
+function renderAll(){renderList();if(!editing)renderSong();if(!$('setDlg').classList.contains('hide'))renderAcct()}
+/* apply songs from the cloud: newest change wins */
+async function applyCloud(map){let ch=0;let del=LSget('sb.deleted',[]);
+  for(const [id,c] of Object.entries(map||{})){if(!c||!c.t)continue;const o=songs.find(x=>x.id===id);
+    if(c.del){if(o&&c.t>(o.ct||0)){songs.splice(songs.indexOf(o),1);if(cur===id){cur=null}ch++}if(!del.includes(id))del.push(id);continue}
+    if(o&&c.t<=(o.ct||0))continue;let f;try{f=await dec(c.enc)}catch(e){continue}
+    if(o){Object.assign(o,pick(f),{ct:c.t,by:c.by||''});delete o.edited;delete o.ytLocal;delete o.catLocal}
+    else{songs.push({...pick(f),id,ct:c.t,by:c.by||'',transpose:0,rev:1});const i=del.indexOf(id);if(i>=0)del.splice(i,1)}ch++}
+  LSset('sb.deleted',del);
+  if(ch){sortSongs();persist();renderList();if(!editing)renderSong()}return ch}
+function goLive(){if(!window.EventSource||cloud.es)return;try{const es=new EventSource(FB.db+'/songs.json');cloud.es=es;
+  const on=e=>{try{const d=JSON.parse(e.data);if(!d)return;if(d.path==='/'){applyCloud(d.data||{})}else{const id=d.path.slice(1).split('/')[0];if(d.data&&!d.path.slice(1).includes('/'))applyCloud({[id]:d.data});else api('/songs/'+id).then(v=>v&&applyCloud({[id]:v})).catch(()=>{})}}catch(x){}};
+  es.addEventListener('put',on);es.addEventListener('patch',e=>{try{const d=JSON.parse(e.data);applyCloud(d.data)}catch(x){}});
+  es.onopen=()=>{cloud.live=true;showStatus()};es.onerror=()=>{cloud.live=false;showStatus()}}catch(e){}}
+async function cloudSave(s,prev){if(!cloud.admin)return false;const t=Date.now();
+  try{if(prev&&prev.chart!==undefined)await api(`/history/${s.id}/${t}`,'PUT',{enc:await enc(prev),by:auth.email});
+    await api('/songs/'+s.id,'PUT',{enc:await enc(pick(s)),t,by:auth.email});s.ct=t;s.by=auth.email;delete s.edited;persist();toast('Saved for everyone ✓');return true}
+  catch(e){toast('Saved on this device only — couldn’t reach the cloud');return false}}
+async function cloudDelete(s){if(!cloud.admin)return;const t=Date.now();try{await api(`/history/${s.id}/${t}`,'PUT',{enc:await enc(pick(s)),by:auth.email});await api('/songs/'+s.id,'PUT',{del:true,t,by:auth.email})}catch(e){toast('Deleted here only — couldn’t reach the cloud')}}
+/* suggestions from everyone else */
+function myName(){return new Promise(res=>{const n=LSget('sb.name','');if(n)return res(n);askText('Your name (so the editor knows who sent it)','',v=>{LSset('sb.name',v);res(v)})})}
+async function suggest(s,d){const from=await myName();try{await api('/suggestions','POST',{t:Date.now(),enc:await enc({...pick(d),id:s._new?null:s.id,from,old:s._new?null:pick(s)})});return true}
+  catch(e){toast('Couldn’t send — check internet');return false}}
+async function countSugg(){if(!cloud.admin)return;try{const m=await api('/suggestions');cloud.sugg=m?Object.keys(m).length:0;renderList()}catch(e){}}
+/* settings: account panel */
+function renderAcct(){const el=$('acct');if(!el)return;
+  if(auth){el.innerHTML=`<div class="row2"><span><b>${esc(auth.email)}</b><small>${cloud.admin?'Editor — your changes go to everyone instantly':'Signed in. Waiting for the owner to make you an editor.'}</small></span><button id="aout">Sign out</button></div>`;$('aout').onclick=signOut;return}
+  el.innerHTML=`<p class="about" style="margin:0 0 8px">Only editors can change songs for everyone. Everyone else can send suggestions.</p>
+  <input id="aem" type="email" autocomplete="username" placeholder="Email" class="fld"><input id="apw" type="password" autocomplete="current-password" placeholder="Password (6+ characters)" class="fld">
+  <div class="acts"><button class="pri" id="ain">Sign in</button><button id="aup">Create editor account</button></div><p class="about" id="aerr"></p>`;
+  const go=async c=>{const e=$('aem').value.trim(),pw=$('apw').value;if(!e||pw.length<6){$('aerr').textContent='Enter your email and a password of 6 or more characters.';return}
+    $('aerr').textContent='Please wait…';try{await signIn(e,pw,c);renderAcct();toast(cloud.admin?'Signed in as editor':'Signed in')}catch(x){$('aerr').textContent=({EMAIL_EXISTS:'That email already has an account — use Sign in.',INVALID_LOGIN_CREDENTIALS:'Wrong email or password.',INVALID_PASSWORD:'Wrong password.',EMAIL_NOT_FOUND:'No account with that email — use Create editor account.'})[x.message]||x.message}};
+  $('ain').onclick=()=>go(false);$('aup').onclick=()=>go(true)}
+/* editor tools: suggestions inbox + version history */
+async function renderInbox(){$('view').innerHTML='<div class="tool"><h2>Suggestions</h2><p class="by">Loading…</p></div>';let m={};try{m=await api('/suggestions')||{}}catch(e){}
+  const items=[];for(const [k,v] of Object.entries(m)){try{items.push({k,t:v.t,...(await dec(v.enc))})}catch(e){}}items.sort((a,b)=>b.t-a.t);cloud.sugg=items.length;
+  $('view').innerHTML=`<div class="tool"><h2>Suggestions</h2><p class="by">${items.length?'Changes people have sent. Approve to publish to everyone.':'Nothing waiting. You’re all caught up.'}</p>${items.map(x=>{const o=songs.find(s=>s.id===x.id);
+    return `<div class="card"><div class="ch"><b>${esc(x.title||'Untitled')}</b><span class="by">${x.id?(o?'Edit':'Edit (song removed)'):'New song'} · from ${esc(x.from||'someone')} · ${new Date(x.t).toLocaleString()}</span></div>
+    <details><summary>Show</summary><pre class="pv">${esc([x.key&&'Key: '+x.key,x.beat&&'Beat: '+x.beat,x.notes&&'Notes: '+x.notes].filter(Boolean).join('\n')+'\n\n'+(x.chart||''))}</pre></details>
+    <div class="acts"><button class="pri" data-ok="${x.k}">Approve</button><button data-no="${x.k}">Reject</button></div></div>`}).join('')}</div>`;
+  $('view').onclick=async e=>{const ok=e.target.closest('[data-ok]'),no=e.target.closest('[data-no]');if(!ok&&!no)return;const k=(ok||no).dataset[ok?'ok':'no'];const x=items.find(i=>i.k===k);
+    if(ok){let s=songs.find(o=>o.id===x.id);const prev=s?pick(s):null;if(!s){s={id:'c'+Date.now().toString(36),transpose:0,rev:1};songs.push(s)}Object.assign(s,pick(x));sortSongs();persist();await cloudSave(s,prev)}
+    try{await api('/suggestions/'+k,'DELETE')}catch(e){}$('view').onclick=null;renderInbox();renderList()}}
+async function renderHistory(s){$('view').innerHTML='<div class="tool"><h2>Earlier versions</h2><p class="by">Loading…</p></div>';let m={};try{m=await api('/history/'+s.id)||{}}catch(e){}
+  const v=[];for(const [t,x] of Object.entries(m)){try{v.push({t:+t,by:x.by,f:await dec(x.enc)})}catch(e){}}v.sort((a,b)=>b.t-a.t);
+  $('view').innerHTML=`<div class="tool"><button onclick="goBack()">← Back to song</button><h2>Earlier versions · ${esc(s.title)}</h2><p class="by">${v.length?'Each time the song is changed, the old version is kept here.':'No earlier versions yet.'}</p>${v.map((x,i)=>`<div class="card"><div class="ch"><b>${new Date(x.t).toLocaleString()}</b><span class="by">version before a change by ${esc(x.by||'')}</span></div><details><summary>Show</summary><pre class="pv">${esc(x.f.chart||'')}</pre></details><div class="acts"><button class="pri" data-rv="${i}">Restore this version</button></div></div>`).join('')}</div>`;
+  $('view').onclick=async e=>{const b=e.target.closest('[data-rv]');if(!b)return;const x=v[+b.dataset.rv];const prev=pick(s);Object.assign(s,pick(x.f));persist();await cloudSave(s,prev);$('view').onclick=null;goBack()}}
+
 function status(t){$('status').textContent=t}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.add('hide'),2200)}
 
@@ -466,7 +541,7 @@ function renderList(){renderChips();
   $('az').innerHTML=ql||rows.length<15?'':letters.map(L=>`<span data-l="${esc(L)}">${esc(L)}</span>`).join('');
   $('list').innerHTML=(cat==='all'&&!ql?homeHTML():'')+(rows.length?html:`<div class="empty">${cat==='fav'&&!ql?'No favourites yet. Open a song and tap ☆ Favourite.':'No songs match.'}</div>`)}
 function homeHTML(){const last=songs.find(x=>x.id===LSget('sb.last',''));const t=(a,l)=>`<button class="ht" data-home="${a}">${ICO[a]}<span>${l}</span></button>`;
-  return `<div class="home">${last?`<button class="cont" data-id="${esc(last.id)}">${ICO.play}<span><small>Continue</small><b>${esc(last.title)}</b></span></button>`:''}<div class="hg">${t('tuner','Tuner')}${t('piano','Piano')}${t('metro','Metronome')}</div></div>`}
+  return `<div class="home">${last?`<button class="cont" data-id="${esc(last.id)}">${ICO.play}<span><small>Continue</small><b>${esc(last.title)}</b></span></button>`:''}${cloud.admin?`<button class="cont sug" data-home="inbox">${ICO.sets}<span><small>Editor</small><b>Suggestions${cloud.sugg?' ('+cloud.sugg+' waiting)':''}</b></span></button>`:''}<div class="hg">${t('tuner','Tuner')}${t('piano','Piano')}${t('metro','Metronome')}</div></div>`}
 function renderSets(){
   const st=sets.find(x=>x.id===openSet);
   if(!st){$('list').innerHTML=`<div class="sethd"><button class="pri" id="nset">+ New setlist</button></div>`+(sets.length?sets.map(x=>`<div class="setrow"><button class="it" data-set="${x.id}"><span class="n">📋</span><span><span class="t">${esc(x.name)}</span><span class="k">${x.ids.length} song${x.ids.length===1?'':'s'}</span></span></button></div>`).join(''):'<div class="empty">Make a setlist for Sunday Mass, a wedding or practice. Then open each song and tap “+ Setlist”, or add songs here.</div>');return}
@@ -525,7 +600,8 @@ function chartHTML(chart,t,flats){
 
 function renderSong(){
   const s=songs.find(x=>x.id===cur);$('app').classList.toggle('open',!!s);
-  if(!s&&tool){$('app').classList.add('open');return renderTool()}
+  if(!s&&tool){$('app').classList.add('open');if(tool==='inbox')return renderInbox();return renderTool()}
+  if(s&&tool==='hist'){$('app').classList.add('open');return renderHistory(s)}
   if(!s){stopScroll();wake(false);$('view').innerHTML='<div class="empty">Pick a song from the list.</div>';return}
   if(editing)return renderEdit(s);
   const t=s.transpose||0,k=parseKey(s.key);
@@ -545,18 +621,19 @@ function renderSong(){
     ${shapeSel}${capoTxt?`<span class="capo">${esc(capoTxt)}</span>`:''}
     <span class="sp"></span>
     <div class="grp"><span class="lb">Text</span><button class="sq" id="fm" aria-label="Smaller text">A−</button><button class="sq" id="fp" aria-label="Bigger text">A+</button></div>
-    ${ytId(s.yt)?`<button id="yt">${mp.vid===ytId(s.yt)&&mp.playing?'❚❚ Pause':'▶ Play song'}</button>`:`<a class="btn" id="ytf" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent((s.title||'')+' '+(s.artist||''))}">Find on YouTube</a>`}<button id="scr" title="Auto-scroll">${scrolling?'■ Stop':'▶ Scroll'}</button><button id="ed">Edit</button>${s.edited?'<button id="sendch" class="pri">📤 Send my change</button>':''}
+    ${ytId(s.yt)?`<button id="yt">${mp.vid===ytId(s.yt)&&mp.playing?'❚❚ Pause':'▶ Play song'}</button>`:`<a class="btn" id="ytf" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent((s.title||'')+' '+(s.artist||''))}">Find on YouTube</a>`}<button id="scr" title="Auto-scroll">${scrolling?'■ Stop':'▶ Scroll'}</button><button id="ed">${cloud.admin?'Edit':'Suggest edit'}</button>${cloud.admin?'<button id="hist">History</button>':''}
   </div>
   <div class="bar2"><button id="fav" class="${favs.has(s.id)?'on':''}">${favs.has(s.id)?'★ Favourite':'☆ Favourite'}</button><button id="toset">${sets.some(x=>x.ids.includes(s.id))?'✓ In setlist':'+ Setlist'}</button><button id="mt" class="${metroOpen?'on':''}">♩ Metronome</button><button id="stg">⛶ Stage</button><button id="fsb" class="${document.body.classList.contains('focus')?'on':''}">${document.body.classList.contains('focus')?'⤡ Show song list':'⤢ Full screen'}</button></div>
   ${metroOpen?`<div class="metro"><button class="sq" id="bm">−</button><span class="bpm"><span id="bv">${metro.bpm}</span><small style="font-size:12px;display:block;font-weight:400;color:var(--mut)">BPM</small></span><button class="sq" id="bp">+</button><button id="bb">${metro.beats} beats</button><button id="tap">Tap</button><button class="pri" id="bgo">${metro.on?'■ Stop':'▶ Start'}</button><span class="dots" id="dots">${'<i></i>'.repeat(metro.beats)}</span></div>`:''}
-  <div class="meta">${s.key?`<span>Original key <b>${esc(shiftKey(s.key,0))}</b>${/m(?!aj)/.test(s.key.slice(1,3))?` <small>(${esc(s.key)})</small>`:''}</span>`:''}${s.tempo?`<span>Tempo <b>${esc(s.tempo)}</b></span>`:''}${s.beat?`<span>Beat <b>${esc(s.beat)}</b></span>`:''}${s.notes?`<span>Notes <b>${esc(s.notes)}</b></span>`:''}${!s.key?'<span>Set the original key in Edit to see key names when you transpose.</span>':''}</div>
+  <div class="meta">${s.key?`<span>Original key <b>${esc(shiftKey(s.key,0))}</b>${/m(?!aj)/.test(s.key.slice(1,3))?` <small>(${esc(s.key)})</small>`:''}</span>`:''}${s.tempo?`<span>Tempo <b>${esc(s.tempo)}</b></span>`:''}${s.beat?`<span>Beat <b>${esc(s.beat)}</b></span>`:''}${s.notes?`<span>Notes <b>${esc(s.notes)}</b></span>`:''}${s.ct?`<span>Updated <b>${new Date(s.ct).toLocaleDateString()}</b></span>`:''}${!s.key?'<span>Set the original key in Edit to see key names when you transpose.</span>':''}</div>
   <div class="chart${P.chords?'':' nochords'}">${chartHTML(s.chart,shapeT,flats)}</div>`;
   $('dn').onclick=()=>setT(s,t-1);$('up').onclick=()=>setT(s,t+1);if($('rst'))$('rst').onclick=()=>setT(s,0);
   $('gt').onchange=e=>{guitar=e.target.checked;renderSong()};
   if($('shp'))$('shp').onchange=e=>{setShape(s.id,e.target.value===''?null:+e.target.value);renderSong()};
   $('fm').onclick=()=>setFs(fs-2);$('fp').onclick=()=>setFs(fs+2);
   if($('yt'))$('yt').onclick=()=>playSong(s);
-  if($('sendch'))$('sendch').onclick=()=>shareText(`Song Book change — please update for everyone:\n\nTitle: ${s.title}\nArtist: ${s.artist||''}\nKey: ${s.key||''}\nNotes: ${s.notes||''}\n\n${s.chart}`,'Song Book change: '+s.title);
+  if($('hist'))$('hist').onclick=()=>nav({v:'hist',id:s.id});
+  if(false)$('sendch').onclick=()=>shareText(`Song Book change — please update for everyone:\n\nTitle: ${s.title}\nArtist: ${s.artist||''}\nKey: ${s.key||''}\nNotes: ${s.notes||''}\n\n${s.chart}`,'Song Book change: '+s.title);
   $('fav').onclick=()=>{favs.has(s.id)?favs.delete(s.id):favs.add(s.id);saveFavs();renderSong();renderList()};
   $('toset').onclick=()=>addToSet(s);
   $('mt').onclick=()=>{metroOpen=!metroOpen;if(metroOpen){metro.bpm=parseInt(s.tempo)||metro.bpm||80;const m=String(s.beat||'').match(/(\d+)\s*\/\s*\d+/);metro.beats=m?Math.min(12,+m[1]):4}else metroStop();renderSong()};
@@ -573,7 +650,7 @@ function setT(s,v){v=((v%12)+12)%12;if(v>6)v-=12;s.transpose=v;renderSong();rend
   clearTimeout(tTimer);tTimer=setTimeout(()=>save(s.id,{transpose:v},true),700)}
 
 function renderEdit(s){
-  $('view').innerHTML=`<div class="ed"><h2 style="margin:0 0 6px;font-size:30px">${s._new?'New song':'Edit song'}</h2>
+  $('view').innerHTML=`<div class="ed"><h2 style="margin:0 0 6px;font-size:30px">${s._new?(cloud.admin?'New song':'Suggest a new song'):(cloud.admin?'Edit song':'Suggest a change')}</h2>${cloud.admin?'':'<p class="help">Your change goes to the editor for approval. Once approved, it appears for everyone.</p>'}
   <label for="f_t">Title</label><input id="f_t" value="${esc(s.title)}">
   <div class="row"><div><label for="f_o">No.</label><input id="f_o" inputmode="numeric" value="${esc(s.order??'')}"></div>
   <div><label for="f_k">Original key</label><input id="f_k" placeholder="e.g. G or Em" value="${esc(s.key)}"></div>
@@ -585,15 +662,16 @@ function renderEdit(s){
   <label for="f_n">Notes</label><input id="f_n" placeholder="e.g. Intro on piano, end on last line ×2" value="${esc(s.notes)}">
   <div class="help">Put a chord in square brackets right before the word it falls on: <code>[G]Give thanks to the [C]Lord our [D]God</code>. Start a section with <code># Verse 1</code>. A section name on its own line (e.g. <code># Chorus</code>) shows as a repeat. Type chords in the original key — the + / − buttons transpose them.</div>
   <label for="f_c">Chords and words</label><textarea id="f_c" spellcheck="false">${esc(s.chart)}</textarea>
-  <div class="acts"><button class="pri" id="sv">Save</button><button id="cx">Cancel</button>${s._new?'':'<span class="sp"></span><button id="del">Delete song</button>'}</div></div>`;
+  <div class="acts"><button class="pri" id="sv">${cloud.admin?'Save for everyone':'Send suggestion'}</button><button id="cx">Cancel</button>${s._new||!cloud.admin?'':'<span class="sp"></span><button id="del">Delete song</button>'}</div></div>`;
   $('sv').onclick=async()=>{const d={title:$('f_t').value.trim()||'Untitled',order:parseInt($('f_o').value)||null,key:$('f_k').value.trim(),tempo:$('f_p').value.trim(),beat:$('f_b').value.trim(),artist:$('f_a').value.trim(),notes:$('f_n').value.trim(),chart:$('f_c').value,transpose:s._new?0:(s.transpose||0),yt:ytId($('f_y').value),cat:[...document.querySelectorAll('#f_g input:checked')].map(x=>x.value)};
     if(JSON.stringify(d.cat)!==JSON.stringify(s.cat||[]))d.catLocal=true;
     if($('f_y').value.trim()&&!d.yt){toast('That doesn’t look like a YouTube link');return}
     if(d.yt!==(s.yt||''))d.ytLocal=true;
     if(d.key&&!parseKey(d.key)){toast('Key should look like G, Bb or Em');return}
-    const wasNew=!!s._new;const ok=await save(s.id,d,false,true);if(ok){Object.assign(s,d);delete s._new;if(wasNew){try{history.replaceState({v:'song',id:s.id},'')}catch(e){}showState({v:'song',id:s.id})}else goBack();toast('Saved')}};
+    if(!cloud.admin){const sent=await suggest(s,d);if(sent){if(s._new)songs=songs.filter(x=>x!==s);goBack();toast('Sent to the editor for approval ✓')}return}
+    const prev=s._new?null:pick(s);const wasNew=!!s._new;const ok=await save(s.id,d,false,true);if(ok){Object.assign(s,d);delete s._new;cloudSave(s,prev);if(wasNew){try{history.replaceState({v:'song',id:s.id},'')}catch(e){}showState({v:'song',id:s.id})}else goBack();toast('Saved')}};
   $('cx').onclick=()=>goBack();
-  if($('del'))$('del').onclick=()=>ask(`Delete “${s.title}”? This can’t be undone.`,()=>{songs=songs.filter(x=>x!==s);try{const d=JSON.parse(localStorage.getItem('sb.deleted')||'[]');d.push(s.id);localStorage.setItem('sb.deleted',JSON.stringify(d))}catch(e){}persist();try{history.replaceState({v:'list'},'')}catch(e){}showState({v:'list'});toast('Deleted')});
+  if($('del'))$('del').onclick=()=>ask(`Delete “${s.title}”? This can’t be undone.`,()=>{cloudDelete(s);songs=songs.filter(x=>x!==s);try{const d=JSON.parse(localStorage.getItem('sb.deleted')||'[]');d.push(s.id);localStorage.setItem('sb.deleted',JSON.stringify(d))}catch(e){}persist();try{history.replaceState({v:'list'},'')}catch(e){}showState({v:'list'});toast('Deleted')});
 }
 function ask(msg,yes,label){$('dlgYes').textContent=label||(msg.startsWith('Reset')?'Reset':'Delete');$('dlgMsg').textContent=msg;$('dlg').classList.remove('hide');$('dlgNo').onclick=()=>$('dlg').classList.add('hide');$('dlgYes').onclick=()=>{$('dlg').classList.add('hide');yes()}}
 
@@ -608,8 +686,8 @@ function showState(st){st=st||{v:'list'};stopScroll();
   const id=st.id&&songs.some(x=>x.id===st.id)?st.id:null;
   $('setDlg').classList.toggle('hide',st.v!=='settings');if(st.v==='settings')fillSettings();
   curSet=st.set&&sets.some(x=>x.id===st.set)?st.set:null;if(id!==cur){metroStop();metroOpen=false}if(!id){stage(false);if(document.body.classList.contains('focus')){document.body.classList.remove('focus');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}}
-  const nt=st.v==='tool'?st.t:null;if(nt!==tool){toolStop();tool=nt}
-  const was=cur;if(!was&&(id||tool))listY=window.scrollY;cur=id;if(id)LSset('sb.last',id);editing=st.v==='edit'&&!!id;
+  const nt=st.v==='tool'||st.v==='hist'?(st.t||'hist'):null;if(nt!==tool){toolStop();tool=nt}
+  const was=cur;if(!was&&(id||tool))listY=window.scrollY;cur=id;if(id)LSset('sb.last',id);editing=st.v==='edit'&&!!id;$('view').onclick=null;
   if(!cur)wake(false);renderList();renderSong();
   if(!cur&&was)requestAnimationFrame(()=>window.scrollTo(0,listY));else if(cur!==was||st.v==='edit')window.scrollTo(0,0)}
 function goBack(){if(history.state&&history.state.v&&history.state.v!=='list')history.back();else showState({v:'list'})}
@@ -647,7 +725,7 @@ const DATA_KEY='BhSbtmsZPpa1RaqRZeU50iJn+Fx8MmHtNFkutalJRyo=';
 const DATA_URL=location.protocol==='https:'?'songs.enc':'https://raw.githubusercontent.com/livechrist/song-book-data/main/songs.enc';
 let syncing=false;
 function fmtTime(t){try{return new Date(t).toLocaleString([], {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
-function showStatus(){let t='';try{t=localStorage.getItem('sb.synced')||''}catch(e){}status(songs.length+' song'+(songs.length===1?'':'s')+(t?' · updated '+fmtTime(+t):''))}
+function showStatus(){let t='';try{t=localStorage.getItem('sb.synced')||''}catch(e){}status(songs.length+' song'+(songs.length===1?'':'s')+(cloud.live?' · ● Live':(t?' · updated '+fmtTime(+t):''))+(cloud.admin?' · Editor':''))}
 async function decryptSongs(txt){const raw=Uint8Array.from(atob(txt.trim()),c=>c.charCodeAt(0));
   const k=await crypto.subtle.importKey('raw',Uint8Array.from(atob(DATA_KEY),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},k,raw.slice(12));return JSON.parse(new TextDecoder().decode(pt))}
@@ -660,7 +738,7 @@ async function syncSongs(manual){if(syncing)return;syncing=true;if(manual){$('sy
     for(const n of remote){if(!n||!n.id)continue;const o=songs.find(x=>x.id===n.id);
       if(!o){if(del.includes(n.id)&&!(n.rev>1&&manual))continue;songs.push({...n,transpose:0});added++;continue}
       if(n.yt&&!o.ytLocal&&o.yt!==n.yt)o.yt=n.yt;if(n.cat&&!o.catLocal&&JSON.stringify(o.cat)!==JSON.stringify(n.cat))o.cat=n.cat;
-      if((n.rev||1)>(o.rev||1)){Object.assign(o,{title:n.title,artist:n.artist,order:n.order,key:n.key,tempo:n.tempo,beat:n.beat,notes:n.notes,chart:n.chart,rev:n.rev});delete o.edited;upd++}}
+      if((n.rev||1)>(o.rev||1)&&!(o.ct&&(n.u||0)<=o.ct)){Object.assign(o,{title:n.title,artist:n.artist,order:n.order,key:n.key,tempo:n.tempo,beat:n.beat,notes:n.notes,chart:n.chart,rev:n.rev});delete o.edited;upd++}}
     for(const id of removed){const i=songs.findIndex(x=>x.id===id);if(i>=0){songs.splice(i,1);rem++;if(cur===id)cur=null}}
     sortSongs();persist();try{localStorage.setItem('sb.synced',Date.now())}catch(e){}
     renderList();if(cur&&!editing)renderSong();showStatus();
@@ -682,7 +760,7 @@ function stopScroll(){scrolling=false;cancelAnimationFrame(raf);const b=$('scr')
 ['touchstart','wheel'].forEach(ev=>window.addEventListener(ev,()=>{if(scrolling)stopScroll()},{passive:true}));
 /* settings panel */
 function segSet(id,val){document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x.dataset.v===String(val)))}
-function fillSettings(){segSet('optTheme',P.theme);segSet('optSp',P.lh);segSet('optAcc',P.acc);segSet('optSort',P.sort);
+function fillSettings(){renderAcct();segSet('optTheme',P.theme);segSet('optSp',P.lh);segSet('optAcc',P.acc);segSet('optSort',P.sort);
   $('optFs').value=P.fs;$('fsVal').textContent=P.fs;$('optSpd').value=P.spd;$('spdVal').textContent=P.spd;
   $('optChords').checked=P.chords;$('optCapo').checked=P.capo;$('optAwake').checked=P.awake;$('optSync').checked=P.sync;
   let t='';try{t=localStorage.getItem('sb.synced')||''}catch(e){}
@@ -701,7 +779,7 @@ $('setClose').onclick=()=>goBack();
 $('setDlg').onclick=e=>{if(e.target.id==='setDlg')goBack()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyPrefs);
 try{history.replaceState({v:'list'},'')}catch(e){}
-load();showStatus();if(P.sync)syncSongs(false);
+auth=LSget('sb.auth',null);load();showStatus();if(P.sync)syncSongs(false);if(window.crypto&&crypto.subtle){goLive();if(auth)checkAdmin()}
 }
 </script>
 </body>
