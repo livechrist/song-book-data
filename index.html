@@ -344,7 +344,10 @@ function renderSets(){
     (list.length?list.map((s,i)=>`<div class="setrow"><span class="n" style="width:1.6em;text-align:right;color:var(--mut)">${i+1}.</span>${songRow(s,` data-inset="${st.id}"`)}<button class="sq" data-mv="${i}" data-d="-1" aria-label="Move up"${i?'':' disabled'}>↑</button><button class="sq" data-mv="${i}" data-d="1" aria-label="Move down"${i<list.length-1?'':' disabled'}>↓</button><button class="sq" data-rm="${i}" aria-label="Remove from setlist">✕</button></div>`).join(''):'<div class="empty">No songs yet. Tap “+ Add songs”.</div>');
 }
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;LSset('sb.cat',cat);openSet=null;renderList();$('list').scrollTop=0};
-function newSet(after){const n=prompt('Name for the setlist (e.g. Sunday 14 Dec, Wedding)');if(!n||!n.trim())return null;const st={id:'L'+Date.now().toString(36),name:n.trim(),ids:[]};sets.push(st);saveSets();after&&after(st);return st}
+function askText(title,val,cb){$('pickT').textContent=title;$('pickBody').innerHTML=`<input id="atx" value="${esc(val||'')}" placeholder="e.g. Sunday 14 Dec, Wedding" style="width:100%;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:17px"><div class="acts"><button class="pri" id="aok">Save</button><button id="acx">Cancel</button></div>`;
+  $('pickDlg').classList.remove('hide');setTimeout(()=>$('atx').focus(),50);const done=()=>{const v=$('atx').value.trim();if(!v)return;$('pickDlg').classList.add('hide');cb(v)};
+  $('pickBody').onclick=e=>{if(e.target.id==='aok')done();if(e.target.id==='acx')$('pickDlg').classList.add('hide')};$('atx').onkeydown=e=>{if(e.key==='Enter')done()}}
+function newSet(after){askText('New setlist','',n=>{const st={id:'L'+Date.now().toString(36),name:n,ids:[]};sets.push(st);saveSets();after&&after(st)})}
 function shareText(t,title){if(window.AndroidApp&&AndroidApp.share){AndroidApp.share(t,title);return}
   if(navigator.share){navigator.share({title,text:t}).catch(()=>{});return}
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('Copied — paste it into a message')).catch(()=>toast('Could not copy'))}
@@ -359,7 +362,7 @@ $('list').addEventListener('click',e=>{
   if(e.target.id==='sback'){openSet=null;renderList();return}
   if(e.target.id==='sstart'){const id=st.ids.find(i=>songs.some(x=>x.id===i));if(id)nav({v:'song',id,set:st.id});return}
   if(e.target.id==='sadd'){pickSongs(st);return}
-  if(e.target.id==='sren'){const n=prompt('New name',st.name);if(n&&n.trim()){st.name=n.trim();saveSets();renderList()}return}
+  if(e.target.id==='sren'){askText('Rename setlist',st.name,n=>{st.name=n;saveSets();renderList()});return}
   if(e.target.id==='sdel'){ask(`Delete the setlist “${st.name}”? The songs stay in the book.`,()=>{sets=sets.filter(x=>x!==st);saveSets();openSet=null;renderList()});return}
   if(e.target.id==='sshare'){const t=st.name+'\n'+st.ids.map((id,i)=>{const s=songs.find(x=>x.id===id);return s?`${i+1}. ${s.title}${s.key?' ('+shiftKey(s.key,s.transpose||0)+')':''}`:''}).filter(Boolean).join('\n');shareText(t,st.name);return}
 },true);
@@ -370,7 +373,7 @@ function pickSongs(st){$('pickT').textContent='Add to “'+st.name+'”';
   $('pickDlg').classList.remove('hide')}
 function addToSet(s){$('pickT').textContent='Add “'+s.title+'” to…';
   const draw=()=>{$('pickBody').innerHTML=sets.map(x=>`<button data-sid="${x.id}">${esc(x.name)}<span>${x.ids.includes(s.id)?'✓ added':'+'}</span></button>`).join('')+'<button class="pri" id="pnew">+ New setlist</button>'};
-  draw();$('pickBody').onclick=e=>{if(e.target.id==='pnew'){newSet(x=>{x.ids.push(s.id);saveSets();draw();toast('Added to '+x.name)});return}
+  draw();$('pickBody').onclick=e=>{if(e.target.id==='pnew'){newSet(x=>{x.ids.push(s.id);saveSets();toast('Added to '+x.name);renderSong()});return}
     const b=e.target.closest('[data-sid]');if(!b)return;const x=sets.find(y=>y.id===b.dataset.sid);const i=x.ids.indexOf(s.id);if(i>=0)x.ids.splice(i,1);else{x.ids.push(s.id);toast('Added to '+x.name)}saveSets();draw();renderSong()};
   $('pickDlg').classList.remove('hide')}
 $('pickX').onclick=()=>$('pickDlg').classList.add('hide');$('pickDlg').onclick=e=>{if(e.target.id==='pickDlg')$('pickDlg').classList.add('hide')};
