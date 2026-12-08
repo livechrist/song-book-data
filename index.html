@@ -127,7 +127,7 @@ body.pianomode .app{display:block}body.pianomode .main{display:block!important;p
 </style>
 <div class="app" id="app">
 <aside class="side" id="side">
-  <div class="hdr"><h1 class="logo"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="#ff3d2e" stroke-width="3"/><path d="M13 10.5v11l9-5.5z" fill="#ff3d2e"/></svg><span>song<b>book</b></span></h1><button id="setBtn" class="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="hdr"><h1 class="logo"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="#ff3d2e" stroke-width="3"/><path d="M16 8.5v15M10.5 13.5h11" stroke="#ff3d2e" stroke-width="3" stroke-linecap="round"/></svg><span>song<b>book</b></span></h1><button id="setBtn" class="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   <p class="sub" id="status">Loading your songs…</p>
   <div class="srch"><label class="sbox"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search songs, artists or lyrics" aria-label="Search songs"></label><button id="add" class="addb" title="Add a song" aria-label="Add a song"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="chips" id="chips" role="tablist" aria-label="Song groups"></div>
@@ -262,7 +262,7 @@ const FLAT_MAJ=new Set([5,10,3,8,1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs=[],cur=null,editing=false,q='';
-const APP_VERSION='3.1';
+const APP_VERSION='3.2';
 const DEF={theme:'system',fs:22,lh:'1.25',chords:true,acc:'auto',capo:false,awake:true,spd:4,sort:'num',sync:true};
 let P={...DEF};try{const o=JSON.parse(localStorage.getItem('sb.prefs')||'null');if(o)P={...DEF,...o};else{const f=+localStorage.getItem('sb.fs');if(f)P.fs=f;P.capo=localStorage.getItem('sb.gtr')==='1'}}catch(e){}
 function savePrefs(){try{localStorage.setItem('sb.prefs',JSON.stringify(P))}catch(e){}}
@@ -430,14 +430,27 @@ function pitch(b,sr){let rms=0;for(const v of b)rms+=v*v;if(Math.sqrt(rms/b.leng
   for(let l=minL+1;l<bl;l++)if(c[l]>c[l-1]&&c[l]>=c[l+1]&&c[l]>best*0.9){bl=l;break}
   const a=c[bl-1],m=c[bl],z=c[bl+1],sh=(a-z)/(2*(a-2*m+z))||0;return sr/(bl+sh)}
 
-/* A–Z rail: drag up and down to jump */
-(()=>{const az=$('az'),bub=$('azb');let on=false;
-  const pick=y=>{const els=[...az.children];if(!els.length)return;let best=els[0];for(const e of els){const r=e.getBoundingClientRect();if(y>=r.top)best=e}
-    const L=best.dataset.l;bub.textContent=L;bub.classList.remove('hide');const h=document.getElementById('lh-'+L);if(h)h.scrollIntoView({block:'start'});
-    els.forEach(e=>e.classList.toggle('on',e===best))};
-  az.addEventListener('pointerdown',e=>{on=true;az.setPointerCapture(e.pointerId);az.classList.add('act');pick(e.clientY);e.preventDefault()});
-  az.addEventListener('pointermove',e=>{if(on)pick(e.clientY)});
-  const end=()=>{on=false;az.classList.remove('act');setTimeout(()=>bub.classList.add('hide'),350)};az.addEventListener('pointerup',end);az.addEventListener('pointercancel',end)})();
+/* Fast-scroll handle (Android-style): a small grip on the right edge that appears while you scroll.
+   Only the grip itself can be dragged, so normal swipes anywhere on the list always scroll up and down. */
+const isWide=()=>!matchMedia('(max-width:760px)').matches;
+const scroller=()=>isWide()?$('side'):document.scrollingElement;
+function azTrack(){if(isWide()){const sr=$('side').getBoundingClientRect(),c=$('chips').getBoundingClientRect();const t=Math.max(c.bottom,sr.top)+8;return {t,h:Math.max(80,sr.bottom-t-60),x:sr.right-40}}
+  return {t:70,h:Math.max(80,innerHeight-150),x:innerWidth-40}}
+let azHide=0,azDrag=false,azLive=0;
+function placeAz(show){const az=$('az');if(!az)return;if(isWide())document.documentElement.style.setProperty('--srchH',$('side').querySelector('.srch').offsetHeight+'px');
+  const sc=scroller(),max=sc.scrollHeight-sc.clientHeight,tr=azTrack();const f=max>0?Math.min(1,Math.max(0,sc.scrollTop/max)):0;
+  az.style.left=tr.x+'px';az.style.top=(tr.t+f*(tr.h-48))+'px';
+  if(show&&!azDrag){az.classList.remove('live');clearTimeout(azLive);azLive=setTimeout(()=>az.classList.add('live'),350)}
+  if(show&&max>600||azDrag){az.classList.add('vis');clearTimeout(azHide);if(!azDrag)azHide=setTimeout(()=>az.classList.remove('vis','live'),1800)}}
+function letterAtTop(){const top=isWide()?$('chips').getBoundingClientRect().bottom+4:60;let L='';for(const h of document.querySelectorAll('#list .lh')){if(h.getBoundingClientRect().top<=top+30)L=h.textContent;else break}return L||(document.querySelector('#list .lh')||{}).textContent||''}
+(()=>{const az=$('az'),bub=$('azb');az.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg>';
+  const move=y=>{const tr=azTrack(),sc=scroller(),f=Math.min(1,Math.max(0,(y-tr.t-24)/(tr.h-48)));sc.scrollTop=f*(sc.scrollHeight-sc.clientHeight);placeAz(true);const L=letterAtTop();if(L){bub.textContent=L;bub.classList.remove('hide')}};
+  az.addEventListener('pointerdown',e=>{if(!az.classList.contains('live'))return;azDrag=true;az.setPointerCapture(e.pointerId);az.classList.add('act');e.preventDefault();move(e.clientY)});
+  az.addEventListener('pointermove',e=>{if(azDrag)move(e.clientY)});
+  const end=()=>{if(!azDrag)return;azDrag=false;az.classList.remove('act');setTimeout(()=>bub.classList.add('hide'),300);placeAz(true)};az.addEventListener('pointerup',end);az.addEventListener('pointercancel',end)})();
+addEventListener('scroll',()=>{if(!isWide())placeAz(true)},{passive:true});
+$('side').addEventListener('scroll',()=>{if(isWide())placeAz(true)},{passive:true});
+addEventListener('resize',()=>requestAnimationFrame(()=>placeAz(false)));
 
 /* ================= CLOUD: live shared songs (Firebase) ================= */
 const FB={db:'https://song-book-7660c-default-rtdb.asia-southeast1.firebasedatabase.app',key:'AIzaSyDtNjc765jqSqQxYpmtmlsC9UzY1_S0Fpw'};
@@ -542,8 +555,8 @@ function renderList(){renderChips();
   let rows=songs.filter(s=>(cat==='all'||(cat==='fav'?favs.has(s.id):(s.cat||[]).includes(cat)))&&(!ql||(s.title+' '+(s.artist||'')+' '+words(s.chart).join(' ')).toLowerCase().includes(ql)));
   let last='',i=0;const html=rows.map(s=>{const L=(tkey(s.title)[0]||'#').toUpperCase();const h=L!==last&&!ql?`<div class="lh" id="lh-${esc(L)}">${esc(L)}</div>`:'';last=L;return h+songRow(s).replace('class="it','style="--d:'+Math.min(i++,20)+'" class="it')}).join('');
   const letters=[...new Set(rows.map(s=>(tkey(s.title)[0]||'#').toUpperCase()))];
-  $('az').innerHTML=ql||rows.length<15?'':letters.map(L=>`<span data-l="${esc(L)}">${esc(L)}</span>`).join('');
-  $('list').innerHTML=(cat==='all'&&!ql?homeHTML():'')+(rows.length?html:`<div class="empty">${cat==='fav'&&!ql?'No favourites yet. Open a song and tap ☆ Favourite.':'No songs match.'}</div>`)}
+  $('az').classList.toggle('off',!!(ql||rows.length<15));
+  $('list').innerHTML=(cat==='all'&&!ql?homeHTML():'')+(rows.length?html:`<div class="empty">${cat==='fav'&&!ql?'No favourites yet. Open a song and tap ☆ Favourite.':'No songs match.'}</div>`);requestAnimationFrame(()=>placeAz(false))}
 function homeHTML(){const last=songs.find(x=>x.id===LSget('sb.last',''));const t=(a,l)=>`<button class="ht" data-home="${a}">${ICO[a]}<span>${l}</span></button>`;
   return `<div class="home"><div class="hero"><p class="eyb">Chords &amp; lyrics for your</p><h2>Worship Band and Choir</h2>${last?`<button class="cont" data-id="${esc(last.id)}">${thumb(last,'sm')}<span><small>Continue</small><b>${esc(last.title)}</b></span>${ICO.play}</button>`:''}</div>${cloud.admin?`<button class="cont sug" data-home="inbox">${ICO.sets}<span><small>Editor</small><b>Suggestions${cloud.sugg?' ('+cloud.sugg+' waiting)':''}</b></span></button>`:''}<div class="hg">${t('tuner','Tuner')}${t('piano','Piano')}${t('metro','Metronome')}</div></div>`}
 function renderSets(){
@@ -553,7 +566,7 @@ function renderSets(){
   $('list').innerHTML=`<div class="sethd"><h3>${esc(st.name)}</h3><button id="sback">← Setlists</button>${list.length?'<button class="pri" id="sstart">▶ Start</button>':''}<button id="sadd">+ Add songs</button><button id="sshare">Share</button><button id="sren">Rename</button><button id="sdel">Delete</button></div>`+
     (list.length?list.map((s,i)=>`<div class="setrow"><span class="n" style="width:1.6em;text-align:right;color:var(--mut)">${i+1}.</span>${songRow(s,` data-inset="${st.id}"`)}<button class="sq" data-mv="${i}" data-d="-1" aria-label="Move up"${i?'':' disabled'}>↑</button><button class="sq" data-mv="${i}" data-d="1" aria-label="Move down"${i<list.length-1?'':' disabled'}>↓</button><button class="sq" data-rm="${i}" aria-label="Remove from setlist">✕</button></div>`).join(''):'<div class="empty">No songs yet. Tap “+ Add songs”.</div>');
 }
-$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;LSset('sb.cat',cat);openSet=null;renderList();$('list').scrollTop=0};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;LSset('sb.cat',cat);openSet=null;renderList();$('list').scrollTop=0;if(!matchMedia('(max-width:760px)').matches)$('side').scrollTop=0};
 function askText(title,val,cb){$('pickT').textContent=title;$('pickBody').innerHTML=`<input id="atx" value="${esc(val||'')}" placeholder="e.g. Sunday 14 Dec, Wedding" style="width:100%;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:17px"><div class="acts"><button class="pri" id="aok">Save</button><button id="acx">Cancel</button></div>`;
   $('pickDlg').classList.remove('hide');setTimeout(()=>$('atx').focus(),50);const done=()=>{const v=$('atx').value.trim();if(!v)return;$('pickDlg').classList.add('hide');cb(v)};
   $('pickBody').onclick=e=>{if(e.target.id==='aok')done();if(e.target.id==='acx')$('pickDlg').classList.add('hide')};$('atx').onkeydown=e=>{if(e.key==='Enter')done()}}
@@ -831,6 +844,22 @@ button.pri,.pri{background:var(--acc)!important;color:#fff!important;border:0}
 .fld,.ed input,.ed textarea{border-radius:12px!important;background:light-dark(#f5f6f8,#18181b)!important;border:1px solid var(--line)!important}
 .back{border-radius:999px}
 @media(max-width:760px){.home{padding-right:22px}.head .th.lg{width:84px;height:84px}.hero h2{font-size:23px}}
+
+/* wide screens (tablet/desktop): the whole left panel scrolls as one, search + groups stay pinned on top.
+   Gives the song list most of the height on a landscape tablet; the A–Z rail sits in its own gutter. */
+@media(min-width:761px){
+  .side{height:100vh;height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:block}
+  .side .srch{position:sticky;top:0;z-index:6;background:var(--panel);padding-top:8px;margin-top:0}
+  .side .chips{position:sticky;z-index:6;background:var(--panel);top:var(--srchH,58px)}
+  .list{overflow:visible;min-height:0;flex:none}
+  .tools{flex-wrap:nowrap;padding:10px 12px 14px;border-top:1px solid var(--line)}
+  .tools button,.tools #sync{flex:1 1 auto;min-height:38px;padding:6px 10px;font-size:13px;white-space:nowrap}
+  .ht{min-width:0}.ht span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+
+#az,#az.act{display:grid!important;place-items:center;position:fixed;right:auto;transform:none;width:36px;height:48px;padding:0;border-radius:24px 0 0 24px;
+  background:var(--acc);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s;touch-action:none}
+#az.vis{opacity:.92}#az.vis.live{pointer-events:auto}#az.off,.app.open #az,body.focus #az,body.stage #az,body.pianomode #az{display:none!important}
 </style>
 </body>
 </html>
