@@ -125,6 +125,15 @@ body.pianomode .app{display:block}body.pianomode .main{display:block!important;p
 .tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 16px;border-top:1px solid var(--line)}.tools button{flex:1 1 30%}.tools #sync{flex:1 1 100%}
 .imp textarea{width:100%;min-height:160px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:14px;font-family:ui-monospace,Menlo,monospace}
 </style>
+<div id="land" class="land" role="dialog" aria-label="Song Book home"><div class="lwrap">
+<div class="lhead"><div class="llogo"><svg viewBox="0 0 32 32" width="88" height="88" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="#ff3d2e" stroke-width="2.4"/><path d="M16 8.5v15M10.5 13.5h11" stroke="#ff3d2e" stroke-width="2.4" stroke-linecap="round"/></svg></div><h1 class="lword">song<b>book</b></h1><p class="ltag">Chords &amp; lyrics for your worship band and choir</p></div>
+<label class="sbox lsearch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lq" type="search" placeholder="Search songs, artists or lyrics" aria-label="Search songs"></label>
+<button id="lopen" class="pri lopen">Open Song Book <span id="lcount"></span></button>
+<div id="lcont"></div>
+<h3 class="lsec">Browse</h3><div class="lgrid" id="lcats"></div>
+<h3 class="lsec">Tools</h3><div class="lgrid ltools" id="ltools"></div>
+<p class="lfoot" id="lfoot"></p>
+</div></div>
 <div class="app" id="app">
 <aside class="side" id="side">
   <div class="hdr"><h1 class="logo"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="#ff3d2e" stroke-width="3"/><path d="M16 8.5v15M10.5 13.5h11" stroke="#ff3d2e" stroke-width="3" stroke-linecap="round"/></svg><span>song<b>book</b></span></h1><button id="setBtn" class="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
@@ -262,7 +271,7 @@ const FLAT_MAJ=new Set([5,10,3,8,1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs=[],cur=null,editing=false,q='';
-const APP_VERSION='3.4';
+const APP_VERSION='3.5';
 const DEF={theme:'system',fs:22,lh:'1.25',chords:true,acc:'auto',capo:false,awake:true,spd:4,sort:'num',sync:true};
 let P={...DEF};try{const o=JSON.parse(localStorage.getItem('sb.prefs')||'null');if(o)P={...DEF,...o};else{const f=+localStorage.getItem('sb.fs');if(f)P.fs=f;P.capo=localStorage.getItem('sb.gtr')==='1'}}catch(e){}
 function savePrefs(){try{localStorage.setItem('sb.prefs',JSON.stringify(P))}catch(e){}}
@@ -552,7 +561,7 @@ function renderChips(){$('chips').innerHTML=CATS.map(c=>`<button data-c="${c[0]}
 function songRow(s,extra){const ql=q.trim().toLowerCase();let snip='';
   if(ql&&!(s.title+' '+(s.artist||'')).toLowerCase().includes(ql)){const l=words(s.chart).find(x=>x.toLowerCase().includes(ql));if(l){const i=l.toLowerCase().indexOf(ql);snip=`<span class="snip">“${esc(l.slice(0,i))}<mark>${esc(l.slice(i,i+ql.length))}</mark>${esc(l.slice(i+ql.length))}”</span>`}}
   return `<button class="it${cur===s.id?' on':''}" data-id="${esc(s.id)}"${extra||''}><span class="n">${num(s)}</span>${thumb(s)}<span class="tx"><span class="t">${esc(s.title||'Untitled')}${favs.has(s.id)?'<span class="fv">★</span>':''}</span>${s.artist?`<span class="ar">${esc(s.artist)}</span>`:''}<span class="k">${s.key?'Key: '+esc(shiftKey(s.key,s.transpose||0)):''}${s.beat&&s.key?' · ':''}${esc(s.beat||'')}</span>${snip}</span></button>`}
-function renderList(){renderChips();
+function renderList(){try{if(typeof landOpen==='function'&&landOpen())setTimeout(landRender,0)}catch(e){}renderChips();
   if(cat==='sets')return renderSets();
   const ql=q.trim().toLowerCase();
   let rows=songs.filter(s=>(cat==='all'||(cat==='fav'?favs.has(s.id):(s.cat||[]).includes(cat)))&&(!ql||(s.title+' '+(s.artist||'')+' '+words(s.chart).join(' ')).toLowerCase().includes(ql)));
@@ -723,7 +732,30 @@ $('add').onclick=()=>{const id='s'+Date.now().toString(36);const mx=songs.reduce
 document.addEventListener('keydown',e=>{if(editing||!cur||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;const s=songs.find(x=>x.id===cur);if(!s)return;
   if(e.key==='ArrowUp'){e.preventDefault();setT(s,(s.transpose||0)+1)}if(e.key==='ArrowDown'){e.preventDefault();setT(s,(s.transpose||0)-1)}});
 
-window.sbBack=()=>{if(document.body.classList.contains('stage')){stage(false);return true}for(const d of ['dlg','impDlg','cdDlg','pickDlg'])if(!$(d).classList.contains('hide')){$(d).classList.add('hide');return true}if(history.state&&history.state.v&&history.state.v!=='list'){history.back();return true}return false};
+
+/* ===== landing home page ===== */
+const LI={book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',note:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',cross:'<path d="M12 3v18M6 9h12"/>',star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',ring:'<circle cx="9" cy="14" r="6"/><circle cx="15" cy="14" r="6"/><path d="m10 4 2 3 2-3"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'};
+const lsv=d=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+function landRender(){const n=c=>songs.filter(x=>(x.cat||[]).includes(c)).length;
+  $('lcount').textContent='· '+songs.length+' songs';
+  const last=songs.find(x=>x.id===LSget('sb.last',''));
+  $('lcont').innerHTML=last?`<button class="cont" data-lid="${esc(last.id)}">${thumb(last,'sm')}<span><small>Continue</small><b>${esc(last.title)}</b></span>${ICO.play}</button>`:'';
+  const T=(a,ic,c,l,sub,i)=>`<button class="lt" data-la="${a}" style="--c:${c};--d:${(i*.04).toFixed(2)}s"><span class="li">${lsv(LI[ic]||ic)}</span><b>${l}</b><small>${sub}</small></button>`;
+  $('lcats').innerHTML=[['all','book','#2ba3f0','All songs',songs.length+' songs'],['Worship','note','#7c5cff','Praise & Worship',n('Worship')+' songs'],['Hymns','cross','#ff3d2e','Hymns',n('Hymns')+' songs'],['Christmas','star','#18a058','Christmas',n('Christmas')+' songs'],['Wedding','ring','#e0a100','Wedding',n('Wedding')+' songs'],['fav','heart','#ff5c8a','Favourites',favs.size+' saved'],['sets','list','#00a3a3','Setlists',sets.length+' list'+(sets.length===1?'':'s')]].map((x,i)=>T('c:'+x[0],x[1],x[2],x[3],x[4],i)).join('');
+  $('ltools').innerHTML=[['tuner','Tuner','Tune your guitar'],['piano','Piano','Play & find notes'],['metro','Metronome','Keep the beat']].map((x,i)=>`<button class="lt" data-la="t:${x[0]}" style="--c:#3a3a44;--d:${(.3+i*.04).toFixed(2)}s"><span class="li">${ICO[x[0]]}</span><b>${x[1]}</b><small>${x[2]}</small></button>`).join('');
+  $('lfoot').textContent='Song Book '+(typeof APP_VERSION!=='undefined'?'v'+APP_VERSION:'')+(cloud.live?' · ● Live':'')+(cloud.admin?' · Editor':'')}
+function landShow(){landRender();const l=$('land');l.classList.remove('off');requestAnimationFrame(()=>l.classList.remove('gone'));try{l.scrollTop=0}catch(e){}}
+function landHide(){const l=$('land');if(l.classList.contains('off'))return;l.classList.add('gone');setTimeout(()=>l.classList.add('off'),360)}
+const landOpen=()=>!$('land').classList.contains('off')&&!$('land').classList.contains('gone');
+$('lopen').onclick=()=>{landHide()};
+$('lq').onkeydown=e=>{if(e.key==='Enter'){q=e.target.value;$('q').value=q;cat='all';LSset('sb.cat',cat);renderChips();renderList();landHide();e.target.blur()}};
+$('lq').oninput=e=>{if(e.target.value.length>=2){q=e.target.value;$('q').value=q;cat='all';renderChips();renderList();landHide();setTimeout(()=>{$('q').focus()},380);e.target.value=''}};
+$('land').onclick=e=>{const c=e.target.closest('[data-lid]');if(c){landHide();nav({v:'song',id:c.dataset.lid});return}
+  const b=e.target.closest('[data-la]');if(!b)return;const [k,v]=b.dataset.la.split(':');
+  if(k==='t'){landHide();nav({v:'tool',t:v});return}
+  cat=v;LSset('sb.cat',cat);openSet=null;q='';$('q').value='';renderChips();renderList();landHide()};
+document.querySelector('.logo').onclick=()=>{if(history.state&&history.state.v&&history.state.v!=='list')showState({v:'list'});landShow()};
+window.sbBack=()=>{if(document.body.classList.contains('stage')){stage(false);return true}for(const d of ['dlg','impDlg','cdDlg','pickDlg'])if(!$(d).classList.contains('hide')){$(d).classList.add('hide');return true}if(history.state&&history.state.v&&history.state.v!=='list'){history.back();return true}if(!landOpen()){landShow();return true}return false};
 function load(){let saved=null;try{saved=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}
   const SEED=JSON.parse($('seed').textContent);if(!Array.isArray(saved)){songs=SEED;persist()}else{songs=saved;let del=[];try{del=JSON.parse(localStorage.getItem('sb.deleted')||'[]')}catch(e){}let ch=0;
   for(const n of SEED){const o=songs.find(x=>x.id===n.id);if(!o){if(!del.includes(n.id)){songs.push(n);ch++}continue}if(n.yt&&!o.ytLocal&&o.yt!==n.yt){o.yt=n.yt;persist()}if(n.cat&&!o.catLocal&&JSON.stringify(o.cat)!==JSON.stringify(n.cat)){o.cat=n.cat;persist()}if(!o.edited&&(o.rev||1)<(n.rev||1)){Object.assign(o,{title:n.title,artist:n.artist,order:n.order,key:n.key,tempo:n.tempo,beat:n.beat,notes:n.notes,chart:n.chart,rev:n.rev});ch++}}
@@ -801,6 +833,7 @@ $('setDlg').onclick=e=>{if(e.target.id==='setDlg')goBack()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyPrefs);
 try{history.replaceState({v:'list'},'')}catch(e){}
 auth=LSget('sb.auth',null);load();showStatus();if(P.sync)syncSongs(false);if(window.crypto&&crypto.subtle){goLive();if(auth)checkAdmin()}
+try{landRender();if(history.state&&history.state.v&&history.state.v!=='list'){$('land').classList.add('gone','off')}}catch(e){}
 }
 </script>
 <style id="pc-theme">
@@ -873,6 +906,32 @@ button.pri,.pri{background:var(--acc)!important;color:#fff!important;border:0}
 
 .nnsk{font-size:13px;color:var(--mut);margin:2px 0 10px;font-weight:600}.nnsk::before{content:'# ';color:var(--acc)}
 .sec .kc{margin-left:8px;padding:1px 8px;border-radius:10px;background:var(--acc);color:#fff;font-size:11px;letter-spacing:0;text-transform:none}
+
+/* ===== landing home page ===== */
+.land{position:fixed;inset:0;z-index:80;overflow-y:auto;-webkit-overflow-scrolling:touch;background:
+ radial-gradient(1200px 600px at 15% -10%,color-mix(in srgb,#ff3d2e 22%,transparent),transparent 60%),
+ radial-gradient(900px 600px at 110% 10%,color-mix(in srgb,var(--acc) 25%,transparent),transparent 60%),var(--bg);
+ transition:opacity .35s ease,transform .35s ease}
+.land.gone{opacity:0;transform:scale(1.03);pointer-events:none}
+.land.off{display:none}
+.lwrap{max-width:760px;margin:0 auto;padding:max(42px,env(safe-area-inset-top)) 20px 40px}
+.lhead{text-align:center;margin-bottom:22px;animation:lin .6s ease both}
+.llogo{display:inline-grid;place-items:center;width:120px;height:120px;border-radius:32px;background:color-mix(in srgb,var(--panel) 80%,transparent);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 0 0 1px var(--line)}
+.lword{font-size:clamp(40px,9vw,64px);margin:14px 0 4px;letter-spacing:-.02em;font-weight:500}.lword b{font-weight:800}
+.ltag{margin:0;color:var(--mut);font-size:17px}
+.lsearch{display:flex;max-width:520px;margin:0 auto 14px;min-height:52px;font-size:17px}
+.lopen{display:block;width:100%;max-width:520px;margin:0 auto 18px;min-height:56px;font-size:18px;font-weight:700;border-radius:28px;box-shadow:0 10px 30px color-mix(in srgb,var(--acc) 40%,transparent)}
+.lopen span{opacity:.8;font-weight:500}
+#lcont .cont{max-width:520px;margin:0 auto 10px;width:100%}
+.lsec{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:22px 2px 10px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.lt{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border-radius:18px;min-height:104px;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--fg);animation:lin .5s ease both;animation-delay:var(--d,0s);transition:transform .15s ease,border-color .15s}
+.lt:active{transform:scale(.97)}.lt:hover{border-color:var(--acc)}
+.lt .li{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c,var(--acc))}
+.lt b{font-size:16px}.lt small{color:var(--mut);font-size:13px}
+.lfoot{text-align:center;color:var(--mut);font-size:13px;margin-top:26px}
+@keyframes lin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.logo{cursor:pointer}
 </style>
 </body>
 </html>
