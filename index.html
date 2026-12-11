@@ -262,7 +262,7 @@ const FLAT_MAJ=new Set([5,10,3,8,1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs=[],cur=null,editing=false,q='';
-const APP_VERSION='3.3';
+const APP_VERSION='3.4';
 const DEF={theme:'system',fs:22,lh:'1.25',chords:true,acc:'auto',capo:false,awake:true,spd:4,sort:'num',sync:true};
 let P={...DEF};try{const o=JSON.parse(localStorage.getItem('sb.prefs')||'null');if(o)P={...DEF,...o};else{const f=+localStorage.getItem('sb.fs');if(f)P.fs=f;P.capo=localStorage.getItem('sb.gtr')==='1'}}catch(e){}
 function savePrefs(){try{localStorage.setItem('sb.prefs',JSON.stringify(P))}catch(e){}}
@@ -279,6 +279,12 @@ function useFlats(r,min){const maj=min?(r+3)%12:r;return FLAT_MAJ.has(maj)}
 function keyName(r,min){return (useFlats(r,min)?FL:SH)[(r+120)%12]+(min?'m':'')}
 function shiftKey(k,t){const p=parseKey(k);return p?keyName(p.r+t,p.min):''}
 function trChord(ch,t,flats){if(!t)return ch;const pm=ch.match(/^\((.*)\)$/);if(pm)return '('+trChord(pm[1],t,flats)+')';return ch.replace(/^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/,(m,r,q2,b)=>{if(IDX[r]===undefined)return m;const N=flats?FL:SH;let o=N[(IDX[r]+t+120)%12]+q2;if(b&&IDX[b]!==undefined)o+='/'+N[(IDX[b]+t+120)%12];return o})}
+/* Nashville Number System: chord -> number relative to the song's key (minor keys count from their relative major, e.g. Em in G = 6m) */
+const NNS_DEG=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7'],SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function toNNS(ch,tonic){const pm=ch.match(/^\((.*)\)$/);if(pm)return '('+toNNS(pm[1],tonic)+')';
+  return ch.replace(/^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/,(m,r,q,b)=>{if(IDX[r]===undefined)return m;const d=x=>NNS_DEG[(IDX[x]-tonic+120)%12];
+    let qq=q;if(/^\d+$/.test(q))qq=q.replace(/\d/g,x=>SUP[x]);else if(/^m\d+$/.test(q))qq='m'+q.slice(1).replace(/\d/g,x=>SUP[x]);
+    let o=d(r)+qq;if(b&&IDX[b]!==undefined)o+='/'+d(b);return o})}
 const EASY_MAJ=[0,7,2,9,4],EASY_MIN=[9,4,2];
 function getShape(id){try{const m=JSON.parse(localStorage.getItem('sb.shapes')||'{}');return m[id]==null?null:m[id]}catch(e){return null}}
 function setShape(id,v){try{const m=JSON.parse(localStorage.getItem('sb.shapes')||'{}');if(v==null)delete m[id];else m[id]=v;localStorage.setItem('sb.shapes',JSON.stringify(m))}catch(e){}}
@@ -370,7 +376,7 @@ function showChord(name){const m=name.match(/^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]
   $('cdName').textContent=name;
   $('cdBody').innerHTML=`<div class="cdw"><div>${gtrSVG(guitarShape(name,root,q))}<div class="cdn">Guitar</div></div><div>${pianoSVG(all)}<div class="cdn">Piano · ${[...new Set(all.map(nm))].join(' – ')}</div></div></div>${bass!=null&&!GTR[name]?`<p class="cdn">Play ${esc(m[1]+m[2])} with ${esc(m[3])} in the bass.</p>`:''}`;
   $('cdDlg').classList.remove('hide')}
-$('view').addEventListener('click',e=>{const c=e.target.closest('.chart .seg .c');if(!c||document.body.classList.contains('stage'))return;const t=c.textContent.trim().replace(/^\(|\)$/g,'');if(t)showChord(t)});
+$('view').addEventListener('click',e=>{const c=e.target.closest('.chart .seg .c');if(!c||document.body.classList.contains('stage'))return;const t=(c.dataset.ch||c.textContent).trim().replace(/^\(|\)$/g,'');if(t)showChord(t)});
 $('cdX').onclick=()=>$('cdDlg').classList.add('hide');$('cdDlg').onclick=e=>{if(e.target.id==='cdDlg')$('cdDlg').classList.add('hide')};
 
 /* A–B loop in the player */
@@ -598,16 +604,16 @@ function addToSet(s){$('pickT').textContent='Add “'+s.title+'” to…';
   $('pickDlg').classList.remove('hide')}
 $('pickX').onclick=()=>$('pickDlg').classList.add('hide');$('pickDlg').onclick=e=>{if(e.target.id==='pickDlg')$('pickDlg').classList.add('hide')};
 
-function chartHTML(chart,t,flats){
+function chartHTML(chart,t,flats,tonic){
   const L=String(chart||'').replace(/\r/g,'').split('\n');let h='';
   L.forEach((l,i)=>{
-    if(/^#\s*/.test(l)){const name=l.replace(/^#\s*/,'');const nx=L[i+1];const rep=!nx||!nx.trim()||/^#/.test(nx);
-      h+=rep?`<div><span class="rep">↻ Repeat: ${esc(name)}</span></div>`:`<div class="sec">${esc(name.toUpperCase())}</div>`;return}
+    if(/^#\s*/.test(l)){let ksuf='';let name=l.replace(/^#\s*/,'');const km=name.match(/\s*\(?\bkey[:\s]+([A-G][#b]?)\)?\s*$/i);if(km&&IDX[km[1]]!=null){ksuf='Key '+keyName(IDX[km[1]]+t,false);name=name.slice(0,km.index);if(tonic!=null)tonic=IDX[km[1]]}const nx=L[i+1];const rep=!nx||!nx.trim()||/^#/.test(nx);
+      h+=rep?`<div><span class="rep">↻ Repeat: ${esc(name)}</span></div>`:`<div class="sec">${esc(name.toUpperCase())}${ksuf?`<span class="kc">${esc(ksuf)}</span>`:''}</div>`;return}
     if(!l.trim()){h+='<div class="gap"></div>';return}
-    const parts=l.split(/(\[[^\]]*\])/);let segs=[],c='',has=false;
-    for(const p of parts){if(/^\[.*\]$/.test(p)){if(c)segs.push({c,t:''});c=trChord(p.slice(1,-1).trim(),t,flats);has=true}else if(p){segs.push({c,t:p});c=''}}
-    if(c)segs.push({c,t:''});
-    h+=`<div class="ln${has?'':' noch'}${has&&!segs.some(s=>s.t.trim()&&!/^[|•/\s-]+$/.test(s.t))?' chordonly':''}">`+segs.map(s=>`<span class="seg${s.t?'':' e'}"><span class="c">${esc(s.c)||'&nbsp;'}</span><span class="t">${esc(s.t)||'&nbsp;'}</span></span>`).join('')+'</div>';
+    const parts=l.split(/(\[[^\]]*\])/);let segs=[],c='',r='',has=false;
+    for(const p of parts){if(/^\[.*\]$/.test(p)){if(c)segs.push({c,t:'',r});const raw=p.slice(1,-1).trim();r=trChord(raw,t,flats);c=tonic==null?r:toNNS(raw,tonic);has=true}else if(p){segs.push({c,t:p,r});c=''}}
+    if(c)segs.push({c,t:'',r});
+    h+=`<div class="ln${has?'':' noch'}${has&&!segs.some(s=>s.t.trim()&&!/^[|•/\s-]+$/.test(s.t))?' chordonly':''}">`+segs.map(s=>`<span class="seg${s.t?'':' e'}"><span class="c"${s.c&&s.r&&s.r!==s.c?` data-ch="${esc(s.r)}"`:''}>${esc(s.c)||'&nbsp;'}</span><span class="t">${esc(s.t)||'&nbsp;'}</span></span>`).join('')+'</div>';
   });
   return h;
 }
@@ -632,6 +638,7 @@ function renderSong(){
   <div class="bar">
     <div class="grp"><span class="lb">Key</span><button class="sq" id="dn" aria-label="Down a semitone">−</button><span class="key" id="kv">${esc(playKey||(t?(t>0?'+':'')+t:'—'))}</span><button class="sq" id="up" aria-label="Up a semitone">+</button>${t?'<button id="rst">Original'+(k?' ('+esc(keyName(k.r,k.min))+')':'')+'</button>':''}</div>
     <label class="tog"><input type="checkbox" id="gt"${guitar?' checked':''}> Guitar capo</label>
+    <label class="tog" title="Nashville Number System"><input type="checkbox" id="nns"${P.nns?' checked':''}${k?'':' disabled'}> 1·4·5 Numbers</label>
     ${shapeSel}${capoTxt?`<span class="capo">${esc(capoTxt)}</span>`:''}
     <span class="sp"></span>
     <div class="grp"><span class="lb">Text</span><button class="sq" id="fm" aria-label="Smaller text">A−</button><button class="sq" id="fp" aria-label="Bigger text">A+</button></div>
@@ -640,9 +647,9 @@ function renderSong(){
   <div class="bar2"><button id="fav" class="${favs.has(s.id)?'on':''}">${favs.has(s.id)?'★ Favourite':'☆ Favourite'}</button><button id="toset">${sets.some(x=>x.ids.includes(s.id))?'✓ In setlist':'+ Setlist'}</button><button id="mt" class="${metroOpen?'on':''}">♩ Metronome</button><button id="stg">⛶ Stage</button><button id="fsb" class="${document.body.classList.contains('focus')?'on':''}">${document.body.classList.contains('focus')?'⤡ Show song list':'⤢ Full screen'}</button></div>
   ${metroOpen?`<div class="metro"><button class="sq" id="bm">−</button><span class="bpm"><span id="bv">${metro.bpm}</span><small style="font-size:12px;display:block;font-weight:400;color:var(--mut)">BPM</small></span><button class="sq" id="bp">+</button><button id="bb">${metro.beats} beats</button><button id="tap">Tap</button><button class="pri" id="bgo">${metro.on?'■ Stop':'▶ Start'}</button><span class="dots" id="dots">${'<i></i>'.repeat(metro.beats)}</span></div>`:''}
   <div class="meta">${s.key?`<span>Original key <b>${esc(shiftKey(s.key,0))}</b>${/m(?!aj)/.test(s.key.slice(1,3))?` <small>(${esc(s.key)})</small>`:''}</span>`:''}${s.tempo?`<span>Tempo <b>${esc(s.tempo)}</b></span>`:''}${s.beat?`<span>Beat <b>${esc(s.beat)}</b></span>`:''}${s.notes?`<span>Notes <b>${esc(s.notes)}</b></span>`:''}${s.ct?`<span>Updated <b>${new Date(s.ct).toLocaleDateString()}</b></span>`:''}${!s.key?'<span>Set the original key in Edit to see key names when you transpose.</span>':''}</div>
-  <div class="chart${P.chords?'':' nochords'}">${chartHTML(s.chart,shapeT,flats)}</div>`;
+  <div class="chart${P.chords?'':' nochords'}">${P.nns&&k?`<div class="nnsk">Numbers · 1 = ${esc(keyName(k.r+(guitar?shapeT:t),false))}${/^[A-G][#b]?m(?!aj)/.test(String(s.key).trim())?' · minor song, so home chord is 6m':''}</div>`:''}${chartHTML(s.chart,shapeT,flats,P.nns&&k?k.r:null)}</div>`;
   $('dn').onclick=()=>setT(s,t-1);$('up').onclick=()=>setT(s,t+1);if($('rst'))$('rst').onclick=()=>setT(s,0);
-  $('gt').onchange=e=>{guitar=e.target.checked;renderSong()};
+  $('gt').onchange=e=>{guitar=e.target.checked;renderSong()};$('nns').onchange=e=>{P.nns=e.target.checked;savePrefs();renderSong()};
   if($('shp'))$('shp').onchange=e=>{setShape(s.id,e.target.value===''?null:+e.target.value);renderSong()};
   $('fm').onclick=()=>setFs(fs-2);$('fp').onclick=()=>setFs(fs+2);
   if($('yt'))$('yt').onclick=()=>playSong(s);
@@ -863,6 +870,9 @@ button.pri,.pri{background:var(--acc)!important;color:#fff!important;border:0}
 #list{padding-right:26px}
 
 @media(min-width:761px){#list .lh{top:var(--pinH,104px)}}
+
+.nnsk{font-size:13px;color:var(--mut);margin:2px 0 10px;font-weight:600}.nnsk::before{content:'# ';color:var(--acc)}
+.sec .kc{margin-left:8px;padding:1px 8px;border-radius:10px;background:var(--acc);color:#fff;font-size:11px;letter-spacing:0;text-transform:none}
 </style>
 </body>
 </html>
