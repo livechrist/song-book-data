@@ -274,7 +274,7 @@ const FLAT_MAJ=new Set([5,10,3,8,1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs=[],cur=null,editing=false,q='';
-const APP_VERSION='3.7';
+const APP_VERSION='3.8';
 const DEF={theme:'system',fs:22,lh:'1.25',chords:true,acc:'auto',capo:false,awake:true,spd:4,sort:'num',sync:true};
 let P={...DEF};try{const o=JSON.parse(localStorage.getItem('sb.prefs')||'null');if(o)P={...DEF,...o};else{const f=+localStorage.getItem('sb.fs');if(f)P.fs=f;P.capo=localStorage.getItem('sb.gtr')==='1'}}catch(e){}
 function savePrefs(){try{localStorage.setItem('sb.prefs',JSON.stringify(P))}catch(e){}}
@@ -726,25 +726,26 @@ function renderEdit(s){
   <label for="f_t">Title</label><input id="f_t" value="${esc(s.title)}">
   <div class="row"><div><label for="f_o">No.</label><input id="f_o" inputmode="numeric" value="${esc(s.order??'')}"></div>
   <div><label for="f_k">Original key</label><input id="f_k" placeholder="e.g. G or Em" value="${esc(s.key)}"></div>
-  <div><label for="f_ci">Chords are written in</label><select id="f_ci">${(()=>{const pk=parseKey(s.key),g=guessKey(s.chart);const sel=(g&&g.sc>=.95&&(!pk||g.r!==pk.r))?g.r:(pk?pk.r:(g?g.r:-1));
-    return `<option value="-1"${sel<0?' selected':''}>— same as key —</option>`+[...Array(12)].map((_,i)=>`<option value="${i}"${sel===i?' selected':''}>${keyName(i,false)} / ${keyName((i+9)%12,true)}${g&&g.r===i?'  (looks like)':''}</option>`).join('')})()}</select></div>
+  <div><label for="f_ci">Chords below are in</label><select id="f_ci">${(()=>{const pk=parseKey(s.key);return `<option value="-1"${pk?'':' selected'}>— not set —</option>`+[...Array(12)].map((_,i)=>`<option value="${i}"${pk&&pk.r===i?' selected':''}>${keyName(i,false)} / ${keyName((i+9)%12,true)}</option>`).join('')})()}</select></div>
   <div><label for="f_p">Tempo</label><input id="f_p" placeholder="e.g. 72" value="${esc(s.tempo)}"></div>
   <div><label for="f_b">Beat</label><input id="f_b" placeholder="e.g. Slow 6/8" value="${esc(s.beat)}"></div></div>
   <label for="f_a">Artist / source</label><input id="f_a" value="${esc(s.artist)}">
   <label for="f_y">YouTube link</label><input id="f_y" inputmode="url" placeholder="Paste the YouTube link for this song" value="${esc(s.yt||'')}">
   <label>Groups</label><div class="bar2" id="f_g">${CATS.filter(c=>c[2]).map(c=>`<label class="tog"><input type="checkbox" value="${c[0]}"${(s.cat||[]).includes(c[0])?' checked':''}> ${c[1]}</label>`).join('')}</div>
   <label for="f_n">Notes</label><input id="f_n" placeholder="e.g. Intro on piano, end on last line ×2" value="${esc(s.notes)}">
-  <div class="help">Put a chord in square brackets right before the word it falls on: <code>[G]Give thanks to the [C]Lord our [D]God</code>. Start a section with <code># Verse 1</code>. A section name on its own line (e.g. <code># Chorus</code>) shows as a repeat. Type chords in the original key — the + / − buttons transpose them.</div>
+  <div class="help">Put a chord in square brackets right before the word it falls on: <code>[G]Give thanks to the [C]Lord our [D]God</code>. Start a section with <code># Verse 1</code>. A section name on its own line (e.g. <code># Chorus</code>) shows as a repeat. Type chords in the original key — the + / − buttons transpose them. Changing the original key moves all the chords to the new key straight away. If the chords don’t match the key, pick the key they’re really in under “Chords below are in” and they’ll move to the original key.</div>
   <label for="f_c">Chords and words</label><textarea id="f_c" spellcheck="false">${esc(s.chart)}</textarea>
   <div class="acts"><button class="pri" id="sv">${cloud.admin?'Save for everyone':'Send suggestion'}</button><button id="cx">Cancel</button>${s._new||!cloud.admin?'':'<span class="sp"></span><button id="del">Delete song</button>'}</div></div>`;
-  $('f_k').oninput=()=>{const nk=parseKey($('f_k').value),ci=+$('f_ci').value;$('f_k').title=nk&&ci>=0&&ci!==nk.r?'Chords will be moved to the new key when you save':''};
+  let chK=(parseKey(s.key)||{r:-1}).r,moved=false;
+  const moveTo=(to,from)=>{const t=((to-from)%12+12)%12;if(!t)return;const t2=t>6?t-12:t,fl=useFlats(to,false);$('f_c').value=$('f_c').value.replace(/\[([^\]]+)\]/g,(m,c)=>'['+c.split(/(\s+)/).map(x=>/^\s+$/.test(x)?x:trChord(x,t2,fl)).join('')+']');moved=true};
+  $('f_k').oninput=()=>{const nk=parseKey($('f_k').value);if(!nk)return;if(chK>=0&&nk.r!==chK){moveTo(nk.r,chK);toast('Chords moved to '+keyName(nk.r,false))}chK=nk.r;$('f_ci').value=chK};
+  $('f_ci').onchange=()=>{const v=+$('f_ci').value;if(v<0)return;const nk=parseKey($('f_k').value);if(nk&&nk.r!==v){moveTo(nk.r,v);toast('Chords moved from '+keyName(v,false)+' to '+keyName(nk.r,false));chK=nk.r;$('f_ci').value=chK}else chK=v};
   $('sv').onclick=async()=>{const d={title:$('f_t').value.trim()||'Untitled',order:parseInt($('f_o').value)||null,key:$('f_k').value.trim(),tempo:$('f_p').value.trim(),beat:$('f_b').value.trim(),artist:$('f_a').value.trim(),notes:$('f_n').value.trim(),chart:$('f_c').value,transpose:s._new?0:(s.transpose||0),yt:ytId($('f_y').value),cat:[...document.querySelectorAll('#f_g input:checked')].map(x=>x.value)};
     if(JSON.stringify(d.cat)!==JSON.stringify(s.cat||[]))d.catLocal=true;
     if($('f_y').value.trim()&&!d.yt){toast('That doesn’t look like a YouTube link');return}
     if(d.yt!==(s.yt||''))d.ytLocal=true;
     if(d.key&&!parseKey(d.key)){toast('Key should look like G, Bb or Em');return}
-    {const nk=parseKey(d.key),ci=+$('f_ci').value;if(nk&&ci>=0&&ci!==nk.r){const t=((nk.r-ci)%12+12)%12,t2=t>6?t-12:t,fl=useFlats(nk.r,false);
-      d.chart=d.chart.replace(/\[([^\]]+)\]/g,(m,c)=>'['+c.split(/(\s+)/).map(x=>/^\s+$/.test(x)?x:trChord(x,t2,fl)).join('')+']');d.transpose=0;toast('Chords moved to '+d.key+' ✓')}}
+    if(moved)d.transpose=0;
     if(!cloud.admin){const sent=await suggest(s,d);if(sent){if(s._new)songs=songs.filter(x=>x!==s);goBack();toast('Sent to the editor for approval ✓')}return}
     const prev=s._new?null:pick(s);const wasNew=!!s._new;const ok=await save(s.id,d,false,true);if(ok){Object.assign(s,d);delete s._new;cloudSave(s,prev);if(wasNew){try{history.replaceState({v:'song',id:s.id},'')}catch(e){}showState({v:'song',id:s.id})}else goBack();toast('Saved')}};
   $('cx').onclick=()=>goBack();
