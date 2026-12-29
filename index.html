@@ -274,7 +274,7 @@ const FLAT_MAJ=new Set([5,10,3,8,1]);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs=[],cur=null,editing=false,q='';
-const APP_VERSION='3.9';
+const APP_VERSION='4.0';
 const DEF={theme:'system',fs:22,lh:'1.25',chords:true,acc:'auto',capo:false,awake:true,spd:4,sort:'num',sync:true};
 let P={...DEF};try{const o=JSON.parse(localStorage.getItem('sb.prefs')||'null');if(o)P={...DEF,...o};else{const f=+localStorage.getItem('sb.fs');if(f)P.fs=f;P.capo=localStorage.getItem('sb.gtr')==='1'}}catch(e){}
 function savePrefs(){try{localStorage.setItem('sb.prefs',JSON.stringify(P))}catch(e){}}
@@ -338,9 +338,11 @@ $('mpsp').onclick=()=>{const r=[1,0.75,0.5,1.25];mp.rate=r[(r.indexOf(mp.rate)+1
 window.addEventListener('resize',mpPad);
 
 /* setlist navigation inside a song */
-function setNavHTML(s){const st=sets.find(x=>x.id===curSet);if(!st)return'';const ids=st.ids.filter(i=>songs.some(x=>x.id===i));const i=ids.indexOf(s.id);if(i<0)return'';
-  return `<div class="snav"><button id="sprev"${i?'':' disabled'} aria-label="Previous song">‹ Prev</button><b>📋 ${esc(st.name)} · ${i+1} of ${ids.length}</b><button id="snext"${i<ids.length-1?'':' disabled'} aria-label="Next song">Next ›</button></div>`}
-function setGo(d){const st=sets.find(x=>x.id===curSet);if(!st)return;const ids=st.ids.filter(i=>songs.some(x=>x.id===i));const i=ids.indexOf(cur)+d;if(i<0||i>=ids.length)return;
+function wedIds(){return songs.filter(x=>(x.cat||[]).includes('Wedding')).sort((a,b)=>((a.order||999)-(b.order||999))||tkey(a.title).localeCompare(tkey(b.title))).map(x=>x.id)}
+function getSet(id){return id==='@wed'?{id,name:'Wedding',ids:wedIds()}:sets.find(x=>x.id===id)}
+function setNavHTML(s){const st=getSet(curSet);if(!st)return'';const ids=st.ids.filter(i=>songs.some(x=>x.id===i));const i=ids.indexOf(s.id);if(i<0)return'';
+  return `<div class="snav"><button id="sprev"${i?'':' disabled'} aria-label="Previous song">‹ Prev</button><b>${st.id==='@wed'?'💍':'📋'} ${esc(st.name)} · ${i+1} of ${ids.length}</b><button id="snext"${i<ids.length-1?'':' disabled'} aria-label="Next song">Next ›</button></div>`}
+function setGo(d){const st=getSet(curSet);if(!st)return;const ids=st.ids.filter(i=>songs.some(x=>x.id===i));const i=ids.indexOf(cur)+d;if(i<0||i>=ids.length)return;
   const ns={v:'song',id:ids[i],set:st.id};try{history.replaceState(ns,'')}catch(e){}const stg=document.body.classList.contains('stage');showState(ns);if(stg)stage(true);window.scrollTo(0,0)}
 function bindSetNav(){if($('sprev'))$('sprev').onclick=()=>setGo(-1);if($('snext'))$('snext').onclick=()=>setGo(1)}
 
@@ -607,9 +609,10 @@ function renderList(){try{if(typeof landOpen==='function'&&landOpen())setTimeout
   if(cat==='sets')return renderSets();
   const ql=q.trim().toLowerCase();
   let rows=songs.filter(s=>(cat==='all'||(cat==='fav'?favs.has(s.id):(s.cat||[]).includes(cat)))&&(!ql||(s.title+' '+(s.artist||'')+' '+words(s.chart).join(' ')).toLowerCase().includes(ql)));
-  let last='',i=0;const html=rows.map(s=>{const L=(tkey(s.title)[0]||'#').toUpperCase();const h=L!==last&&!ql?`<div class="lh" id="lh-${esc(L)}">${esc(L)}</div>`:'';last=L;return h+songRow(s).replace('class="it','style="--d:'+Math.min(i++,20)+'" class="it')}).join('');
+  const wed=cat==='Wedding'&&!ql;if(wed){const o=wedIds();rows.sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id))}
+  let last='',i=0;const html=wed?rows.map((s,k)=>songRow(s,' data-inset="@wed"').replace(/<span class="n">[^<]*<\/span>/,'<span class="n">'+(k+1)+'</span>').replace('class="it','style="--d:'+Math.min(k,20)+'" class="it')).join(''):rows.map(s=>{const L=(tkey(s.title)[0]||'#').toUpperCase();const h=L!==last&&!ql?`<div class="lh" id="lh-${esc(L)}">${esc(L)}</div>`:'';last=L;return h+songRow(s).replace('class="it','style="--d:'+Math.min(i++,20)+'" class="it')}).join('');
   const letters=[...new Set(rows.map(s=>(tkey(s.title)[0]||'#').toUpperCase()))];
-  $('az').innerHTML=ql||rows.length<15?'':letters.map(L=>`<span data-l="${esc(L)}">${esc(L)}</span>`).join('');$('az').classList.toggle('off',!!(ql||rows.length<15));
+  $('az').innerHTML=ql||wed||rows.length<15?'':letters.map(L=>`<span data-l="${esc(L)}">${esc(L)}</span>`).join('');$('az').classList.toggle('off',!!(ql||wed||rows.length<15));
   $('list').innerHTML=(cat==='all'&&!ql?homeHTML():'')+(rows.length?html:`<div class="empty">${cat==='fav'&&!ql?'No favourites yet. Open a song and tap ☆ Favourite.':'No songs match.'}</div>`);requestAnimationFrame(placeAz)}
 function homeHTML(){const last=songs.find(x=>x.id===LSget('sb.last',''));const t=(a,l)=>`<button class="ht" data-home="${a}">${ICO[a]}<span>${l}</span></button>`;
   return `<div class="home"><div class="hero"><p class="eyb">Chords &amp; lyrics for your</p><h2>Worship Band and Choir</h2>${last?`<button class="cont" data-id="${esc(last.id)}">${thumb(last,'sm')}<span><small>Continue</small><b>${esc(last.title)}</b></span>${ICO.play}</button>`:''}</div>${cloud.admin?`<button class="cont sug" data-home="inbox">${ICO.sets}<span><small>Editor</small><b>Suggestions${cloud.sugg?' ('+cloud.sugg+' waiting)':''}</b></span></button>`:''}<div class="hg">${t('tuner','Tuner')}${t('piano','Piano')}${t('metro','Metronome')}</div></div>`}
@@ -763,7 +766,7 @@ function nav(st){try{history.pushState(st,'')}catch(e){}showState(st)}
 function showState(st){st=st||{v:'list'};stopScroll();
   const id=st.id&&songs.some(x=>x.id===st.id)?st.id:null;
   $('setDlg').classList.toggle('hide',st.v!=='settings');if(st.v==='settings')fillSettings();
-  curSet=st.set&&sets.some(x=>x.id===st.set)?st.set:null;if(id!==cur){metroStop();metroOpen=false}if(!id){stage(false);if(document.body.classList.contains('focus')){document.body.classList.remove('focus');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}}
+  curSet=st.set&&(st.set==='@wed'||sets.some(x=>x.id===st.set))?st.set:null;if(id!==cur){metroStop();metroOpen=false}if(!id){stage(false);if(document.body.classList.contains('focus')){document.body.classList.remove('focus');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}}
   const nt=st.v==='tool'||st.v==='hist'?(st.t||'hist'):null;if(nt!==tool){toolStop();tool=nt}
   const was=cur;if(!was&&(id||tool))listY=window.scrollY;cur=id;if(id)LSset('sb.last',id);editing=st.v==='edit'&&!!id;$('view').onclick=null;
   if(!cur)wake(false);renderList();renderSong();
